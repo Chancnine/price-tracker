@@ -1,2715 +1,1809 @@
 <!DOCTYPE html>
-<html lang="zh-HK">
+<html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="格價" />
-  <title>格價 - 家庭超市格價助手</title>
-  <style>
-    /* ==========================================================================
-       1. CSS 變數與基礎重置 (零外部依賴、極速啟動、手機優先設計)
-       ========================================================================== */
-    :root {
-      --bg: #f4f6f8;
-      --surface: #ffffff;
-      --surface-alt: #f8fafc;
-      --border: #e2e8f0;
-      --text: #0f172a;
-      --text-muted: #64748b;
-      --primary: #0f766e;
-      --primary-dark: #115e59;
-      --primary-soft: #ccfbf1;
-      --accent: #d97706;
-      --accent-soft: #fef3c7;
-      --danger: #dc2626;
-      --danger-soft: #fee2e2;
-      --success: #15803d;
-      --success-soft: #dcfce7;
-      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
-      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
-      --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.16);
-      --radius: 14px;
-      --radius-sm: 9px;
-      --safe-top: env(safe-area-inset-top, 0px);
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      min-height: 100%;
-      background-color: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "PingFang TC", "Hiragino Sans GB", "Microsoft JhengHei", sans-serif;
-      font-size: 15px;
-      line-height: 1.45;
-      overflow-x: hidden;
-    }
-
-    button, input, select {
-      font-family: inherit;
-      font-size: 15px;
-    }
-
-    /* ==========================================================================
-       2. 頂部導覽列 (Header & 雲端同步狀態膠囊)
-       ========================================================================== */
-    .app-header {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-      padding: calc(10px + var(--safe-top)) 14px 10px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 800;
-      font-size: 19px;
-      color: var(--primary-dark);
-      letter-spacing: -0.02em;
-      flex-shrink: 0;
-    }
-
-    .brand-icon {
-      width: 30px;
-      height: 30px;
-      border-radius: 9px;
-      background: linear-gradient(135deg, var(--primary), #14b8a6);
-      color: #fff;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 16px;
-      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.28);
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .sync-pill {
-      border: 1px solid transparent;
-      border-radius: 999px;
-      padding: 5px 11px;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      transition: transform 0.12s ease, opacity 0.15s ease;
-      white-space: nowrap;
-    }
-
-    .sync-pill:active {
-      transform: scale(0.96);
-    }
-
-    .sync-pill.disconnected {
-      background: #f1f5f9;
-      color: #475569;
-      border-color: #cbd5e1;
-    }
-
-    .sync-pill.synced {
-      background: var(--success-soft);
-      color: var(--success);
-      border-color: #bbf7d0;
-    }
-
-    .sync-pill.syncing {
-      background: #e0f2fe;
-      color: #0369a1;
-      border-color: #bae6fd;
-      animation: pulse 1.2s infinite;
-    }
-
-    .sync-pill.error {
-      background: var(--danger-soft);
-      color: var(--danger);
-      border-color: #fecaca;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.65; }
-    }
-
-    .more-btn {
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .more-btn:active {
-      background: #e2e8f0;
-    }
-
-    /* ==========================================================================
-       3. 主內容區塊與底部導覽列
-       ========================================================================== */
-    .main-container {
-      max-width: 680px;
-      margin: 0 auto;
-      padding: 12px 14px calc(88px + var(--safe-bottom)) 14px;
-    }
-
-    .tab-panel {
-      display: none;
-    }
-
-    .tab-panel.active {
-      display: block;
-    }
-
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 40;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border-top: 1px solid var(--border);
-      padding: 6px 8px calc(6px + var(--safe-bottom)) 8px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-    }
-
-    .nav-btn {
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      border-radius: 12px;
-      padding: 7px 4px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .nav-btn .nav-icon {
-      font-size: 19px;
-      line-height: 1.1;
-    }
-
-    .nav-btn.active {
-      background: var(--primary-soft);
-      color: var(--primary-dark);
-      font-weight: 800;
-    }
-
-    /* ==========================================================================
-       4. 示範資料橫幅與通用元件 (Card, Input, Button, Chips)
-       ========================================================================== */
-    .demo-banner {
-      background: linear-gradient(135deg, #fffbeb, #fef3c7);
-      border: 1px solid #fcd34d;
-      border-radius: var(--radius);
-      padding: 10px 12px;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .demo-banner-text {
-      font-size: 13px;
-      font-weight: 700;
-      color: #92400e;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .btn-demo-clear {
-      background: #d97706;
-      color: #fff;
-      border: none;
-      border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .btn-demo-clear:active {
-      background: #b45309;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      margin-bottom: 12px;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .form-group {
-      margin-bottom: 13px;
-      position: relative;
-    }
-
-    .form-label {
-      display: block;
-      font-size: 13px;
-      font-weight: 700;
-      color: #334155;
-      margin-bottom: 5px;
-    }
-
-    .input, .select {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: var(--radius-sm);
-      background: #fff;
-      color: var(--text);
-      outline: none;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .input:focus, .select:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
-    }
-
-    .search-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-
-    .search-wrap .input {
-      padding-left: 36px;
-      padding-right: 36px;
-      font-size: 15.5px;
-    }
-
-    .search-icon-left {
-      position: absolute;
-      left: 11px;
-      font-size: 16px;
-      pointer-events: none;
-    }
-
-    .search-clear-btn {
-      position: absolute;
-      right: 8px;
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      border: none;
-      background: #e2e8f0;
-      color: #475569;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      display: none;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .search-clear-btn.visible {
-      display: inline-flex;
-    }
-
-    .chips-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-    }
-
-    .chip {
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
-      color: #334155;
-      border-radius: 999px;
-      padding: 5px 11px;
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.12s ease;
-    }
-
-    .chip.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-
-    .filter-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 10px;
-    }
-
-    .btn {
-      border: none;
-      border-radius: var(--radius-sm);
-      padding: 11px 14px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: transform 0.1s ease, opacity 0.15s ease;
-    }
-
-    .btn:active {
-      transform: scale(0.98);
-    }
-
-    .btn-primary {
-      background: var(--primary);
-      color: #fff;
-      width: 100%;
-      font-size: 16px;
-      padding: 13px;
-      box-shadow: 0 3px 10px rgba(15, 118, 110, 0.25);
-    }
-
-    .btn-secondary {
-      background: #f1f5f9;
-      color: #1e293b;
-      border: 1px solid #cbd5e1;
-    }
-
-    .btn-danger {
-      background: var(--danger);
-      color: #fff;
-    }
-
-    .btn-sm {
-      padding: 6px 10px;
-      font-size: 12.5px;
-      border-radius: 8px;
-    }
-
-    /* ==========================================================================
-       5. 查價搜尋卡片與三點里程碑樣式
-       ========================================================================== */
-    .store-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      margin-bottom: 12px;
-      overflow: hidden;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .store-card-header {
-      background: var(--surface-alt);
-      padding: 11px 14px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .store-title {
-      font-size: 16px;
-      font-weight: 800;
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .store-rank-badge {
-      font-size: 11.5px;
-      font-weight: 800;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: var(--success-soft);
-      color: var(--success);
-    }
-
-    .milestone-list {
-      padding: 4px 14px;
-    }
-
-    .milestone-row {
-      padding: 10px 0;
-      border-bottom: 1px dashed #e2e8f0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .milestone-row:last-child {
-      border-bottom: none;
-    }
-
-    .milestone-info {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .badges-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      margin-bottom: 4px;
-    }
-
-    .m-badge {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 6px;
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-    }
-
-    .m-badge.latest {
-      background: #e0f2fe;
-      color: #0369a1;
-    }
-
-    .m-badge.sixm {
-      background: #f3e8ff;
-      color: #7e22ce;
-    }
-
-    .m-badge.alltime {
-      background: #fef3c7;
-      color: #b45309;
-    }
-
-    .m-badge.demo {
-      background: #ffedd5;
-      color: #c2410c;
-    }
-
-    .item-meta-line {
-      font-size: 13.5px;
-      font-weight: 700;
-      color: #1e293b;
-      margin-bottom: 2px;
-      word-break: break-word;
-    }
-
-    .date-note-line {
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .milestone-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .price-box {
-      text-align: right;
-    }
-
-    .price-reg-strike {
-      font-size: 12px;
-      color: #94a3b8;
-      text-decoration: line-through;
-      display: block;
-      line-height: 1.1;
-    }
-
-    .price-main {
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--primary-dark);
-      line-height: 1.2;
-    }
-
-    .price-main.is-sale {
-      color: #d97706;
-    }
-
-    .thumb-img {
-      width: 44px;
-      height: 44px;
-      border-radius: 8px;
-      object-fit: cover;
-      border: 1px solid var(--border);
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .del-icon-btn {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      border: 1px solid #fecaca;
-      background: #fff5f5;
-      color: var(--danger);
-      font-size: 14px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .del-icon-btn:active {
-      background: var(--danger-soft);
-    }
-
-    .expand-all-btn {
-      width: 100%;
-      border: none;
-      border-top: 1px solid var(--border);
-      background: #f8fafc;
-      color: #475569;
-      padding: 9px;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .all-records-drawer {
-      display: none;
-      background: #fcfcfd;
-      border-top: 1px solid var(--border);
-      padding: 6px 14px 10px 14px;
-    }
-
-    .all-records-drawer.open {
-      display: block;
-    }
-
-    /* ==========================================================================
-       6. 記錄價格表單與自動完成建議
-       ========================================================================== */
-    .autocomplete-list {
-      position: absolute;
-      top: 100%;
-      left: 0;
-      right: 0;
-      z-index: 30;
-      background: #fff;
-      border: 1px solid #cbd5e1;
-      border-radius: var(--radius-sm);
-      box-shadow: var(--shadow-md);
-      max-height: 220px;
-      overflow-y: auto;
-      margin-top: 4px;
-      display: none;
-    }
-
-    .autocomplete-list.open {
-      display: block;
-    }
-
-    .ac-item {
-      padding: 10px 12px;
-      border-bottom: 1px solid #f1f5f9;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .ac-item:last-child {
-      border-bottom: none;
-    }
-
-    .ac-item:active {
-      background: var(--primary-soft);
-    }
-
-    .inline-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .price-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .photo-preview-box {
-      margin-top: 8px;
-      display: none;
-      align-items: center;
-      gap: 10px;
-      background: var(--surface-alt);
-      padding: 8px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-    }
-
-    .photo-preview-box.visible {
-      display: flex;
-    }
-
-    .photo-preview-box img {
-      width: 64px;
-      height: 64px;
-      border-radius: 8px;
-      object-fit: cover;
-    }
-
-    /* ==========================================================================
-       7. 歷史價格與同價摺疊樣式
-       ========================================================================== */
-    .history-group-title {
-      font-size: 15px;
-      font-weight: 800;
-      color: var(--primary-dark);
-      margin-bottom: 8px;
-      padding-bottom: 6px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .hist-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 0;
-      border-bottom: 1px dashed #e2e8f0;
-      gap: 8px;
-    }
-
-    .hist-row:last-child {
-      border-bottom: none;
-    }
-
-    .delta-badge {
-      font-size: 11.5px;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 5px;
-      margin-left: 4px;
-    }
-
-    .delta-down {
-      background: var(--success-soft);
-      color: var(--success);
-    }
-
-    .delta-up {
-      background: var(--danger-soft);
-      color: var(--danger);
-    }
-
-    .delta-same {
-      background: #f1f5f9;
-      color: #64748b;
-    }
-
-    .collapsed-pill {
-      width: 100%;
-      margin: 4px 0;
-      padding: 6px 10px;
-      border-radius: 8px;
-      border: 1px dashed #cbd5e1;
-      background: #f8fafc;
-      color: #475569;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: center;
-    }
-
-    .collapsed-group {
-      display: none;
-      padding-left: 10px;
-      border-left: 2px solid #cbd5e1;
-      margin: 4px 0;
-    }
-
-    .collapsed-group.open {
-      display: block;
-    }
-
-    /* ==========================================================================
-       8. 彈出視窗 (Modals)、選單、相片燈箱與提示 Toast
-       ========================================================================== */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      background: rgba(15, 23, 42, 0.55);
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
-      padding: 12px;
-    }
-
-    @media (min-width: 540px) {
-      .modal-backdrop {
-        align-items: center;
-      }
-    }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
-    .modal-box {
-      background: #fff;
-      width: 100%;
-      max-width: 480px;
-      max-height: 88vh;
-      overflow-y: auto;
-      border-radius: 18px;
-      padding: 18px;
-      box-shadow: var(--shadow-lg);
-      animation: slideUp 0.18s ease-out;
-    }
-
-    @keyframes slideUp {
-      from { transform: translateY(16px); opacity: 0.7; }
-      to { transform: translateY(0); opacity: 1; }
-    }
-
-    .modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .modal-title {
-      font-size: 17px;
-      font-weight: 800;
-      color: var(--text);
-    }
-
-    .modal-close {
-      border: none;
-      background: #f1f5f9;
-      color: #475569;
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .menu-item-btn {
-      width: 100%;
-      text-align: left;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 13px 14px;
-      margin-bottom: 8px;
-      font-size: 14.5px;
-      font-weight: 700;
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      cursor: pointer;
-    }
-
-    .menu-item-btn:active {
-      background: #f1f5f9;
-    }
-
-    .menu-item-btn.danger-text {
-      color: var(--danger);
-      border-color: #fecaca;
-      background: #fffafa;
-    }
-
-    .lightbox {
-      position: fixed;
-      inset: 0;
-      z-index: 80;
-      background: rgba(0, 0, 0, 0.9);
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .lightbox.open {
-      display: flex;
-    }
-
-    .lightbox img {
-      max-width: 100%;
-      max-height: 80vh;
-      border-radius: 12px;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
-    }
-
-    .toast {
-      position: fixed;
-      top: calc(64px + var(--safe-top));
-      left: 50%;
-      transform: translateX(-50%) translateY(-12px);
-      z-index: 90;
-      background: #1e293b;
-      color: #fff;
-      padding: 9px 16px;
-      border-radius: 999px;
-      font-size: 13.5px;
-      font-weight: 600;
-      box-shadow: var(--shadow-md);
-      opacity: 0;
-      pointer-events: none;
-      transition: all 0.2s ease;
-      max-width: 90vw;
-      text-align: center;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 36px 16px;
-      color: var(--text-muted);
-    }
-
-    .empty-state-icon {
-      font-size: 38px;
-      margin-bottom: 8px;
-    }
-
-    .info-callout {
-      background: #f0fdf4;
-      border: 1px solid #bbf7d0;
-      color: #166534;
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 12.5px;
-      margin-bottom: 12px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="格價">
+<meta name="theme-color" content="#15803d">
+<title>格價</title>
+<style>
+  :root {
+    --primary: #15803d;
+    --primary-light: #dcfce7;
+    --primary-dark: #14532d;
+    --amber: #b45309;
+    --amber-bg: #fef3c7;
+    --blue: #1d4ed8;
+    --blue-bg: #dbeafe;
+    --red: #dc2626;
+    --red-bg: #fee2e2;
+    --bg: #f3f4f6;
+    --card: #ffffff;
+    --text: #111827;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "PingFang TC", "Microsoft JhengHei", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 84px;
+    line-height: 1.45;
+  }
+  /* Header */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--primary);
+    color: #fff;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+  }
+  .sync-pill {
+    font-size: 12px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.18);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.3);
+    cursor: pointer;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .sync-pill.connected {
+    background: #ecfdf5;
+    color: #065f46;
+    border-color: #a7f3d0;
+  }
+  .more-btn {
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 6px 11px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .dropdown-menu {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 40px;
+    background: #fff;
+    color: var(--text);
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.18);
+    border: 1px solid var(--border);
+    min-width: 215px;
+    overflow: hidden;
+    z-index: 60;
+  }
+  .dropdown-menu.open { display: block; }
+  .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 12px 15px;
+    border: none;
+    background: none;
+    text-align: left;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    border-bottom: 1px solid #f3f4f6;
+    cursor: pointer;
+  }
+  .dropdown-item:last-child { border-bottom: none; }
+  .dropdown-item:active { background: #f3f4f6; }
+
+  /* Container */
+  .container {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 12px;
+  }
+
+  /* Cards & Inputs */
+  .card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    border: 1px solid var(--border);
+  }
+  .input-group { margin-bottom: 12px; position: relative; }
+  .input-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: #374151;
+    margin-bottom: 5px;
+  }
+  input[type="text"], input[type="number"], input[type="date"], select, textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid #d1d5db;
+    border-radius: 10px;
+    font-size: 16px;
+    background: #fff;
+    color: var(--text);
+    font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(21,128,61,0.12);
+  }
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .chip {
+    background: #f3f4f6;
+    border: 1px solid #d1d5db;
+    color: #374151;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .chip.active, .chip:active {
+    background: var(--primary-light);
+    border-color: var(--primary);
+    color: var(--primary-dark);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 11px 16px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    width: 100%;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:active { background: var(--primary-dark); }
+  .btn-amber { background: #d97706; color: #fff; }
+  .btn-outline {
+    background: #fff;
+    color: #374151;
+    border: 1.5px solid #d1d5db;
+  }
+  .btn-sm {
+    padding: 6px 10px;
+    font-size: 13px;
+    width: auto;
+    border-radius: 8px;
+  }
+
+  /* Search Header & Locked Product Banner */
+  .search-box {
+    position: relative;
+    margin-bottom: 10px;
+  }
+  .search-box input {
+    padding-left: 36px;
+    padding-right: 36px;
+    background: #f9fafb;
+  }
+  .search-icon {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 16px;
+    pointer-events: none;
+  }
+  .clear-search {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: #e5e7eb;
+    border: none;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+    cursor: pointer;
+    color: #374151;
+    display: none;
+  }
+  .locked-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--primary-light);
+    border: 1.5px solid #86efac;
+    color: var(--primary-dark);
+    padding: 9px 12px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    font-weight: 800;
+    font-size: 16px;
+  }
+
+  /* Result Cards */
+  .store-card {
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    margin-bottom: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .store-header {
+    background: #f8fafc;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 800;
+    font-size: 15px;
+    color: #0f172a;
+  }
+  .record-row {
+    padding: 11px 14px;
+    border-bottom: 1px solid #f3f4f6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .record-row:last-child { border-bottom: none; }
+  .record-main { flex: 1; min-width: 0; }
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+  .badge-latest { background: var(--blue-bg); color: var(--blue); }
+  .badge-6m { background: var(--amber-bg); color: var(--amber); }
+  .badge-min { background: var(--primary-light); color: var(--primary-dark); }
+  .prod-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+  .size-tag {
+    display: inline-block;
+    background: #f3f4f6;
+    color: #374151;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 5px;
+    margin-right: 6px;
+  }
+  .price-line {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .price-final {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--primary-dark);
+  }
+  .price-sale {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--red);
+  }
+  .price-strike {
+    font-size: 13px;
+    color: var(--muted);
+    text-decoration: line-through;
+  }
+  .meta-line {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  .record-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .thumb {
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    object-fit: cover;
+    border: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .icon-btn {
+    background: #f3f4f6;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .icon-btn:active { background: #e5e7eb; }
+
+  /* Edit Banner in Form */
+  .edit-banner {
+    background: var(--amber-bg);
+    border: 1.5px solid #fcd34d;
+    color: #92400e;
+    padding: 10px 12px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  /* Predictive Dropdown */
+  .suggest-list {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    background: #fff;
+    border: 1.5px solid var(--primary);
+    border-radius: 10px;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.14);
+    z-index: 30;
+    max-height: 220px;
+    overflow-y: auto;
+    display: none;
+  }
+  .suggest-item {
+    padding: 10px 12px;
+    border-bottom: 1px solid #f3f4f6;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .suggest-item:last-child { border-bottom: none; }
+  .suggest-item:active { background: var(--primary-light); }
+
+  /* History Timeline */
+  .timeline-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 14px;
+    border-bottom: 1px solid #f3f4f6;
+    gap: 8px;
+  }
+  .timeline-item:last-child { border-bottom: none; }
+  .omitted-pill {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    background: #f9fafb;
+    padding: 5px 10px;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .delta-up { color: var(--red); font-size: 12px; font-weight: 700; }
+  .delta-down { color: var(--primary); font-size: 12px; font-weight: 700; }
+
+  /* Bottom Nav */
+  nav.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #fff;
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    z-index: 40;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nav-btn {
+    border: none;
+    background: none;
+    padding: 10px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .nav-btn.active { color: var(--primary); }
+  .nav-btn span.ico { font-size: 20px; }
+
+  /* Modals */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 80;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: #fff;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 520px;
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 16px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+  }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-header h3 { margin: 0; font-size: 17px; }
+  .close-modal {
+    background: #f3f4f6;
+    border: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  /* Preview Table in Batch Import */
+  .preview-wrap {
+    max-height: 200px;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-top: 8px;
+  }
+  table.mini-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  table.mini-table th, table.mini-table td {
+    padding: 6px 8px;
+    border-bottom: 1px solid #f3f4f6;
+    text-align: left;
+    white-space: nowrap;
+  }
+  table.mini-table th { background: #f9fafb; position: sticky; top: 0; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #111827;
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 100;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    display: none;
+    white-space: nowrap;
+  }
+  .empty-state {
+    text-align: center;
+    padding: 32px 16px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+</style>
 </head>
 <body>
 
-  <!-- ========================================================================
-       頂部導覽列 (品牌標題、即時雲端狀態膠囊、更多選單按鈕)
-       ======================================================================== -->
-  <header class="app-header">
-    <div class="brand">
-      <span class="brand-icon">🏷️</span>
-      <span>格價</span>
-    </div>
-    <div class="header-actions">
-      <button id="syncStatusPill" class="sync-pill disconnected" type="button" onclick="openGithubModal()">
-        📱 未連雲端
-      </button>
-      <button class="more-btn" type="button" onclick="openMoreModal()">
-        ⋯ 更多
-      </button>
-    </div>
-  </header>
-
-  <!-- Toast 訊息提示 -->
-  <div id="toast" class="toast"></div>
-
-  <!-- ========================================================================
-       主畫面內容區 (三大分頁)
-       ======================================================================== -->
-  <main class="main-container">
-
-    <!-- 分頁 1：🔍 查價搜尋 -->
-    <section id="tab-search" class="tab-panel active">
-      <!-- 示範資料提示橫幅 (當存在 isDemo: true 紀錄時自動顯示) -->
-      <div id="demoBanner" class="demo-banner" style="display: none;">
-        <div class="demo-banner-text">
-          <span>💡 目前包含示範資料</span>
-        </div>
-        <button type="button" class="btn-demo-clear" onclick="confirmClearDemo()">
-          🧹 清空示範資料
-        </button>
-      </div>
-
-      <!-- 搜尋與篩選控制卡 -->
-      <div class="card">
-        <div class="search-wrap">
-          <span class="search-icon-left">🔍</span>
-          <input id="searchInput" class="input" type="text" placeholder="搜尋貨品名稱、商店或備註..." oninput="handleSearchInput()" />
-          <button id="searchClearBtn" class="search-clear-btn" type="button" onclick="clearSearchInput()">✕</button>
-        </div>
-
-        <!-- 符合貨品快速點選膠囊 -->
-        <div id="productQuickChips" class="chips-row"></div>
-
-        <!-- 動態容量與商店篩選 -->
-        <div class="filter-grid">
-          <div>
-            <select id="filterCapacity" class="select" onchange="renderSearchResults()">
-              <option value="ALL">全部容量</option>
-            </select>
-          </div>
-          <div>
-            <select id="filterStore" class="select" onchange="renderSearchResults()">
-              <option value="ALL">全部商店</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <!-- 搜尋結果 (按商店分組 + 3點里程碑摘要) -->
-      <div id="searchResultsContainer"></div>
-    </section>
-
-    <!-- 分頁 2：＋ 記錄價格 -->
-    <section id="tab-add" class="tab-panel">
-      <div class="card">
-        <form id="addRecordForm" onsubmit="handleSaveRecord(event)">
-          <!-- 貨品名稱 + 自動完成建議 -->
-          <div class="form-group">
-            <label class="form-label" for="recProduct">貨品名稱 *</label>
-            <input id="recProduct" class="input" type="text" required autocomplete="off"
-                   placeholder="例如：金象牌泰國香米、新鮮淮山"
-                   oninput="handleProductAutocomplete()" onfocus="handleProductAutocomplete()" />
-            <div id="productAutocomplete" class="autocomplete-list"></div>
-          </div>
-
-          <!-- 容量 / 規格 + 常用快捷膠囊 -->
-          <div class="form-group">
-            <label class="form-label" for="recCapacity">容量 / 規格 *</label>
-            <input id="recCapacity" class="input" type="text" required placeholder="例如：5kg、1支、1包" />
-            <div class="chips-row">
-              <button type="button" class="chip" onclick="setCapacityPreset('5kg')">5kg</button>
-              <button type="button" class="chip" onclick="setCapacityPreset('10kg')">10kg</button>
-              <button type="button" class="chip" onclick="setCapacityPreset('1kg')">1kg</button>
-              <button type="button" class="chip" onclick="setCapacityPreset('500g')">500g</button>
-              <button type="button" class="chip" onclick="setCapacityPreset('1L')">1L</button>
-              <button type="button" class="chip" onclick="setCapacityPreset('1支')">1支</button>
-              <button type="button" class="chip" onclick="setCapacityPreset('1包')">1包</button>
-              <button type="button" class="chip" onclick="setCapacityPreset('1份')">1份</button>
-            </div>
-          </div>
-
-          <!-- 商店選擇 + 行內新增商店 -->
-          <div class="form-group">
-            <label class="form-label" for="recStore">購買商店 *</label>
-            <div class="inline-row">
-              <select id="recStore" class="select" required style="flex: 1;"></select>
-              <button type="button" class="btn btn-secondary btn-sm" style="white-space: nowrap; height: 42px;" onclick="toggleInlineAddStore()">
-                + 新增商店
-              </button>
-            </div>
-            <!-- 行內快速新增商店輸入列 -->
-            <div id="inlineAddStoreBox" style="display: none; margin-top: 8px;" class="inline-row">
-              <input id="inlineNewStoreInput" class="input" type="text" placeholder="輸入新商店名稱..." />
-              <button type="button" class="btn btn-primary btn-sm" style="width: auto; padding: 10px 14px;" onclick="saveInlineNewStore()">
-                加入
-              </button>
-            </div>
-          </div>
-
-          <!-- 雙價格輸入：正價 + 優惠價 -->
-          <div class="form-group">
-            <div class="price-grid">
-              <div>
-                <label class="form-label" for="recRegPrice">正價 (£) *</label>
-                <input id="recRegPrice" class="input" type="number" step="0.01" min="0" inputmode="decimal" required placeholder="0.00" />
-              </div>
-              <div>
-                <label class="form-label" for="recSalePrice">優惠價 (£，選填)</label>
-                <input id="recSalePrice" class="input" type="number" step="0.01" min="0" inputmode="decimal" placeholder="有特價才填" />
-              </div>
-            </div>
-          </div>
-
-          <!-- 日期與備註 -->
-          <div class="price-grid form-group">
-            <div>
-              <label class="form-label" for="recDate">格價日期 *</label>
-              <input id="recDate" class="input" type="date" required />
-            </div>
-            <div>
-              <label class="form-label" for="recNote">備註 (選填)</label>
-              <input id="recNote" class="input" type="text" placeholder="如：會員價、買二送一" />
-            </div>
-          </div>
-
-          <!-- 產品相片拍照/上傳與自動壓縮 -->
-          <div class="form-group">
-            <label class="form-label">產品相片 (選填，自動壓縮省空間)</label>
-            <input id="recPhotoInput" type="file" accept="image/*" style="display: none;" onchange="handlePhotoSelected(event)" />
-            <button type="button" class="btn btn-secondary" style="width: 100%;" onclick="document.getElementById('recPhotoInput').click()">
-              📷 拍照 / 從相簿選取相片
-            </button>
-            <div id="photoPreviewBox" class="photo-preview-box">
-              <img id="photoPreviewImg" src="" alt="相片預覽" />
-              <div style="flex: 1; font-size: 12.5px; color: var(--text-muted);">
-                <div style="font-weight: 700; color: var(--text);">已自動壓縮完成</div>
-                <div id="photoSizeInfo">約 0 KB</div>
-              </div>
-              <button type="button" class="btn btn-danger btn-sm" onclick="clearSelectedPhoto()">✕ 移除</button>
-            </div>
-          </div>
-
-          <button type="submit" class="btn btn-primary">
-            💾 儲存格價紀錄
-          </button>
-        </form>
-      </div>
-    </section>
-
-    <!-- 分頁 3：📈 歷史價格 -->
-    <section id="tab-history" class="tab-panel">
-      <div class="card">
-        <div class="form-group" style="margin-bottom: 8px;">
-          <select id="histProductSelect" class="select" onchange="renderHistoryTab()">
-            <option value="ALL">全部貨品</option>
-          </select>
-        </div>
-        <div class="filter-grid" style="margin-top: 0;">
-          <select id="histPeriodSelect" class="select" onchange="renderHistoryTab()">
-            <option value="6M">過去 6 個月</option>
-            <option value="1Y">過去 1 年</option>
-            <option value="ALL" selected>全部時間</option>
-          </select>
-          <select id="histCapacitySelect" class="select" onchange="renderHistoryTab()">
-            <option value="ALL">全部容量</option>
-          </select>
-        </div>
-      </div>
-
-      <div id="historyResultsContainer"></div>
-    </section>
-
-  </main>
-
-  <!-- ========================================================================
-       底部三大分頁切換列
-       ======================================================================== -->
-  <nav class="bottom-nav">
-    <button id="nav-search" class="nav-btn active" type="button" onclick="switchTab('search')">
-      <span class="nav-icon">🔍</span>
-      <span>查價搜尋</span>
-    </button>
-    <button id="nav-add" class="nav-btn" type="button" onclick="switchTab('add')">
-      <span class="nav-icon">＋</span>
-      <span>記錄價格</span>
-    </button>
-    <button id="nav-history" class="nav-btn" type="button" onclick="switchTab('history')">
-      <span class="nav-icon">📈</span>
-      <span>歷史價格</span>
-    </button>
-  </nav>
-
-  <!-- ========================================================================
-       彈窗 1：⋯ 更多選單
-       ======================================================================== -->
-  <div id="moreModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'moreModal')">
-    <div class="modal-box">
-      <div class="modal-header">
-        <span class="modal-title">⚙️ 更多功能與設定</span>
-        <button type="button" class="modal-close" onclick="closeModal('moreModal')">✕</button>
-      </div>
-
-      <button type="button" class="menu-item-btn" onclick="closeModal('moreModal'); openGithubModal();">
-        <span>☁️ GitHub 雲端儲存（免備份防遺失）</span>
-        <span>›</span>
-      </button>
-
-      <button type="button" class="menu-item-btn" onclick="closeModal('moreModal'); openStoresModal();">
-        <span>🏪 管理商店</span>
-        <span>›</span>
-      </button>
-
-      <button type="button" class="menu-item-btn" onclick="closeModal('moreModal'); confirmClearDemo();">
-        <span>🧹 清空示範資料</span>
-        <span>›</span>
-      </button>
-
-      <button type="button" class="menu-item-btn" onclick="downloadSelfHtml()">
-        <span>📥 下載本程式 (index.html)</span>
-        <span>›</span>
-      </button>
-
-      <button type="button" class="menu-item-btn danger-text" onclick="closeModal('moreModal'); confirmClearAll();">
-        <span>⚠️ 清空全部紀錄</span>
-        <span>›</span>
-      </button>
+<header>
+  <div class="brand">🏷️ 格價</div>
+  <div class="header-actions">
+    <button id="syncStatusBtn" class="sync-pill" onclick="openModal('githubModal')">📱 未連雲端</button>
+    <button class="more-btn" onclick="toggleMoreMenu(event)">⋯ 更多</button>
+    <div id="moreMenu" class="dropdown-menu">
+      <button class="dropdown-item" onclick="openModal('importModal')">📥 批次貼上匯入</button>
+      <button class="dropdown-item" onclick="openModal('githubModal')">☁️ GitHub 雲端儲存</button>
+      <button class="dropdown-item" onclick="openModal('storeModal')">🏪 管理商店</button>
+      <button class="dropdown-item" onclick="clearDemoData()">🧹 清空示範資料</button>
+      <button class="dropdown-item" onclick="downloadSelfHtml()">📥 下載本程式 (index.html)</button>
     </div>
   </div>
+</header>
 
-  <!-- ========================================================================
-       彈窗 2：☁️ GitHub 雲端儲存設定與夫妻一鍵同步
-       ======================================================================== -->
-  <div id="githubModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'githubModal')">
-    <div class="modal-box">
-      <div class="modal-header">
-        <span class="modal-title">☁️ GitHub 雲端儲存</span>
-        <button type="button" class="modal-close" onclick="closeModal('githubModal')">✕</button>
+<div id="toast" class="toast"></div>
+
+<div class="container">
+  <!-- TAB 1: SEARCH -->
+  <section id="tab-search">
+    <div class="card" style="padding:12px;">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="搜尋產品名稱（如：米、蠔油、菜心）" oninput="onSearchInput()">
+        <button id="clearSearchBtn" class="clear-search" onclick="clearSearch()">✕</button>
       </div>
 
-      <div class="info-callout">
-        連結你的 GitHub <strong>私人資料庫 (Private Repo)</strong> 後，所有新增與刪除都會自動儲存至雲端，即使清除手機瀏覽資料也不會遺失，並可與另一半即時共用！
+      <div id="lockedProductBanner" class="locked-banner" style="display:none;">
+        <span id="lockedProductName"></span>
+        <button class="btn btn-outline btn-sm" onclick="clearSearch()">清除重選</button>
       </div>
 
-      <div class="form-group">
-        <label class="form-label" for="ghOwner">1. GitHub 用戶名 (Username)</label>
-        <input id="ghOwner" class="input" type="text" autocomplete="off" placeholder="例如：chan-family" />
+      <div id="productChips" class="chips" style="margin-bottom:8px;"></div>
+
+      <div class="row-2">
+        <select id="filterSize" onchange="renderSearch()">
+          <option value="">全部容量</option>
+        </select>
+        <select id="filterStore" onchange="renderSearch()">
+          <option value="">全部商店</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="searchResults"></div>
+  </section>
+
+  <!-- TAB 2: ADD / EDIT RECORD -->
+  <section id="tab-add" style="display:none;">
+    <div class="card">
+      <div id="editModeBanner" class="edit-banner" style="display:none;">
+        <span>✏️ 正在編輯現有紀錄（可補加相片或修改價錢）</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="cancelEdit()">取消編輯</button>
       </div>
 
-      <div class="form-group">
-        <label class="form-label" for="ghRepo">2. 私人資料庫名稱 (Private Repo Name)</label>
-        <input id="ghRepo" class="input" type="text" autocomplete="off" placeholder="預設：gejia-data" value="gejia-data" />
-      </div>
+      <form id="recordForm" onsubmit="saveRecord(event)">
+        <input type="hidden" id="editRecordId" value="">
 
-      <div class="form-group">
-        <label class="form-label" for="ghToken">3. GitHub Token (存取權杖)</label>
-        <div class="inline-row">
-          <input id="ghToken" class="input" type="password" autocomplete="off" placeholder="github_pat_... 或 ghp_..." style="flex: 1;" />
-          <button type="button" class="btn btn-secondary btn-sm" style="height: 42px; white-space: nowrap;" onclick="toggleTokenVisibility()">
-            👁️ 顯示
-          </button>
+        <div class="input-group">
+          <label>產品名稱 *</label>
+          <input type="text" id="inpName" required autocomplete="off" placeholder="輸入產品名稱（如：金象牌泰國香米）" oninput="showSuggestions()" onfocus="showSuggestions()">
+          <div id="suggestList" class="suggest-list"></div>
         </div>
-      </div>
 
-      <button type="button" class="btn btn-primary" style="margin-bottom: 10px;" onclick="testAndSaveGithubConfig()">
-        🔗 測試連線並儲存設定
-      </button>
-
-      <div class="price-grid" style="margin-bottom: 14px;">
-        <button type="button" class="btn btn-secondary btn-sm" onclick="manualPullFromGithub()">
-          ⬇️ 立即從 GitHub 載入
-        </button>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="manualPushToGithub()">
-          ⬆️ 立即備份至 GitHub
-        </button>
-      </div>
-
-      <hr style="border: none; border-top: 1px solid var(--border); margin: 14px 0;" />
-
-      <!-- 夫妻一鍵分享設定碼 -->
-      <div class="form-group">
-        <label class="form-label">💑 夫妻共用一鍵設定碼</label>
-        <button type="button" class="btn btn-secondary" style="width: 100%; margin-bottom: 10px;" onclick="copyCoupleShareCode()">
-          📋 複製夫妻一鍵設定碼
-        </button>
-        <div class="inline-row">
-          <input id="coupleCodeInput" class="input" type="text" placeholder="貼上夫妻設定碼快速連接 (GEJIA_GH:...)" style="flex: 1;" />
-          <button type="button" class="btn btn-primary btn-sm" style="width: auto; padding: 10px 14px;" onclick="applyCoupleShareCode()">
-            連接
-          </button>
+        <div class="input-group">
+          <label>容量 / 包裝</label>
+          <input type="text" id="inpSize" placeholder="如：5kg、500ml、200g">
+          <div class="chips">
+            <button type="button" class="chip" onclick="setSize('5kg')">5kg</button>
+            <button type="button" class="chip" onclick="setSize('10kg')">10kg</button>
+            <button type="button" class="chip" onclick="setSize('1kg')">1kg</button>
+            <button type="button" class="chip" onclick="setSize('500g')">500g</button>
+            <button type="button" class="chip" onclick="setSize('200g')">200g</button>
+            <button type="button" class="chip" onclick="setSize('1L')">1L</button>
+            <button type="button" class="chip" onclick="setSize('500ml')">500ml</button>
+          </div>
         </div>
+
+        <div class="input-group">
+          <label style="display:flex; justify-content:space-between; align-items:center;">
+            <span>商店 *</span>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px; font-size:12px;" onclick="quickAddStore()">+ 新增商店</button>
+          </label>
+          <select id="inpStore" required></select>
+        </div>
+
+        <div class="row-2">
+          <div class="input-group">
+            <label>正價 (£) *</label>
+            <input type="number" id="inpRegPrice" step="0.01" min="0" required placeholder="0.00">
+          </div>
+          <div class="input-group">
+            <label>優惠價 (£) <span style="font-weight:400; color:var(--muted);">選填</span></label>
+            <input type="number" id="inpSalePrice" step="0.01" min="0" placeholder="無特價留空">
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="input-group">
+            <label>日期 *</label>
+            <input type="date" id="inpDate" required>
+          </div>
+          <div class="input-group">
+            <label>備註 <span style="font-weight:400; color:var(--muted);">選填</span></label>
+            <input type="text" id="inpNote" placeholder="如：會員價、買二送一">
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label>📷 拍照 / 選取相片 <span style="font-weight:400; color:var(--muted);">選填，自動壓縮</span></label>
+          <input type="file" id="inpPhoto" accept="image/*" onchange="handlePhotoUpload(event)">
+          <div id="photoPreviewBox" style="display:none; margin-top:8px; align-items:center; gap:10px;">
+            <img id="photoPreviewImg" src="" style="width:68px; height:68px; object-fit:cover; border-radius:10px; border:1px solid var(--border);">
+            <button type="button" class="btn btn-outline btn-sm" style="color:var(--red); border-color:#fecaca;" onclick="removeFormPhoto()">✕ 移除相片</button>
+          </div>
+        </div>
+
+        <button type="submit" id="saveSubmitBtn" class="btn btn-primary">💾 儲存價格紀錄</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- TAB 3: HISTORY -->
+  <section id="tab-history" style="display:none;">
+    <div class="card" style="padding:12px;">
+      <div class="input-group" style="margin-bottom:8px;">
+        <input type="text" id="histSearch" placeholder="輸入或選擇產品查看歷史走勢..." oninput="renderHistory()">
+      </div>
+      <div id="histProductChips" class="chips" style="margin-bottom:8px;"></div>
+      <div class="row-2">
+        <select id="histPeriod" onchange="renderHistory()">
+          <option value="180">過去 6 個月</option>
+          <option value="365">過去 1 年</option>
+          <option value="all">全部時間</option>
+        </select>
+        <select id="histSize" onchange="renderHistory()">
+          <option value="">全部容量</option>
+        </select>
       </div>
     </div>
-  </div>
+    <div id="historyResults"></div>
+  </section>
+</div>
 
-  <!-- ========================================================================
-       彈窗 3：🏪 管理商店
-       ======================================================================== -->
-  <div id="storesModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'storesModal')">
-    <div class="modal-box">
-      <div class="modal-header">
-        <span class="modal-title">🏪 管理常用商店</span>
-        <button type="button" class="modal-close" onclick="closeModal('storesModal')">✕</button>
-      </div>
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-search" onclick="switchTab('search')">
+    <span class="ico">🔍</span><span>查價搜尋</span>
+  </button>
+  <button class="nav-btn" id="nav-add" onclick="switchTab('add')">
+    <span class="ico">➕</span><span id="navAddLabel">記錄價格</span>
+  </button>
+  <button class="nav-btn" id="nav-history" onclick="switchTab('history')">
+    <span class="ico">📈</span><span>歷史價格</span>
+  </button>
+</nav>
 
-      <div class="inline-row" style="margin-bottom: 12px;">
-        <input id="manageStoreInput" class="input" type="text" placeholder="輸入新商店名稱（如：惠康、百佳、Tesco）" style="flex: 1;" />
-        <button type="button" class="btn btn-primary btn-sm" style="width: auto; padding: 10px 14px;" onclick="addStoreFromModal()">
-          新增
-        </button>
-      </div>
-
-      <div id="manageStoresList"></div>
+<!-- MODAL: BATCH IMPORT -->
+<div id="importModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>📥 批次貼上匯入</h3>
+      <button class="close-modal" onclick="closeModal('importModal')">✕</button>
+    </div>
+    <p style="font-size:13px; color:var(--muted); margin-top:0;">
+      直接從 Excel 全選複製資料（支援 <b>日期 / 商店 / 產品 / 容量 / 原價 / 特價 / 其他</b> 欄位），貼在下方即可自動識別並匯入：
+    </p>
+    <textarea id="importRawText" rows="5" placeholder="在此貼上 Excel 表格內容或 JSON 代碼..." oninput="parseImportPreview()"></textarea>
+    <div id="importSummary" style="font-size:13px; font-weight:700; margin-top:8px; color:var(--primary-dark);"></div>
+    <div id="importPreviewWrap" class="preview-wrap" style="display:none;">
+      <table class="mini-table">
+        <thead><tr><th>日期</th><th>商店</th><th>產品</th><th>容量</th><th>價格</th></tr></thead>
+        <tbody id="importPreviewBody"></tbody>
+      </table>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button class="btn btn-outline" onclick="closeModal('importModal')">取消</button>
+      <button id="confirmImportBtn" class="btn btn-primary" disabled onclick="confirmBatchImport()">📥 確認匯入</button>
     </div>
   </div>
+</div>
 
-  <!-- ========================================================================
-       彈窗 4：自訂確認對話框 (取代 window.confirm，確保所有手機完美運作)
-       ======================================================================== -->
-  <div id="confirmModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'confirmModal')">
-    <div class="modal-box" style="max-width: 380px;">
-      <div class="modal-header">
-        <span id="confirmTitle" class="modal-title">確認操作</span>
-        <button type="button" class="modal-close" onclick="closeModal('confirmModal')">✕</button>
-      </div>
-      <p id="confirmMessage" style="margin: 0 0 16px 0; color: #334155; font-size: 14.5px;"></p>
-      <div class="price-grid">
-        <button type="button" class="btn btn-secondary" onclick="closeModal('confirmModal')">取消</button>
-        <button id="confirmOkBtn" type="button" class="btn btn-danger">確定刪除</button>
+<!-- MODAL: GITHUB CLOUD SYNC -->
+<div id="githubModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>☁️ GitHub 私人雲端儲存</h3>
+      <button class="close-modal" onclick="closeModal('githubModal')">✕</button>
+    </div>
+    <div class="input-group">
+      <label>夫妻一鍵設定碼（貼上即可自動填入）</label>
+      <div style="display:flex; gap:6px;">
+        <input type="text" id="ghMagicCode" placeholder="貼上 GEJIA_GH:... 設定碼">
+        <button type="button" class="btn btn-outline btn-sm" onclick="applyMagicCode()">套用</button>
       </div>
     </div>
+    <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
+    <div class="input-group">
+      <label>GitHub 用戶名 (Username)</label>
+      <input type="text" id="ghOwner" placeholder="例如：ada-chan">
+    </div>
+    <div class="input-group">
+      <label>私人資料庫名稱 (Repository)</label>
+      <input type="text" id="ghRepo" value="gejia-data" placeholder="gejia-data">
+    </div>
+    <div class="input-group">
+      <label>存取權杖 (Fine-grained Token)</label>
+      <input type="password" id="ghToken" placeholder="github_pat_...">
+    </div>
+    <div id="ghStatusMsg" style="font-size:13px; margin-bottom:10px; font-weight:600;"></div>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <button class="btn btn-primary" onclick="saveAndTestGithub()">🔗 測試連線並立即同步</button>
+      <button class="btn btn-outline" onclick="copyMagicCode()">📋 複製夫妻一鍵設定碼</button>
+    </div>
   </div>
+</div>
 
-  <!-- ========================================================================
-       全螢幕相片檢視燈箱
-       ======================================================================== -->
-  <div id="photoLightbox" class="lightbox" onclick="closeLightbox()">
-    <img id="lightboxImg" src="" alt="放大相片" />
-    <div style="color: #fff; margin-top: 12px; font-size: 13px; opacity: 0.85;">點擊任意處關閉</div>
+<!-- MODAL: STORE MANAGER -->
+<div id="storeModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>🏪 管理自訂商店</h3>
+      <button class="close-modal" onclick="closeModal('storeModal')">✕</button>
+    </div>
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <input type="text" id="newStoreInput" placeholder="輸入新商店名稱（如：Sainsbury's）">
+      <button class="btn btn-primary btn-sm" onclick="addStoreFromModal()">新增</button>
+    </div>
+    <div id="storeListContainer"></div>
   </div>
+</div>
 
-  <script>
-    /* ==========================================================================
-       1. 儲存鍵值與全域狀態管理
-       ========================================================================== */
-    const KEYS = {
-      INITIALIZED: 'gejia_initialized',
-      RECORDS: 'gejia_records_v2',
-      STORES: 'gejia_stores_v2',
-      DELETED_IDS: 'gejia_deleted_v1',
-      GH_CFG: 'gejia_gh_cfg_v1'
-    };
+<!-- MODAL: PHOTO LIGHTBOX -->
+<div id="photoModal" class="modal-backdrop" onclick="closeModal('photoModal')">
+  <div style="max-width:92vw; max-height:88vh; text-align:center;" onclick="event.stopPropagation()">
+    <img id="lightboxImg" src="" style="max-width:100%; max-height:78vh; border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,0.4);">
+    <div style="margin-top:10px;">
+      <button class="btn btn-outline btn-sm" style="background:#fff;" onclick="closeModal('photoModal')">關閉相片</button>
+    </div>
+  </div>
+</div>
 
-    let state = {
-      records: [],
-      stores: [],
-      deletedIds: [],
-      ghConfig: {
-        owner: '',
-        repo: 'gejia-data',
-        token: ''
-      },
-      selectedProductChip: '', // 查價搜尋中點選的精準貨品名稱
-      compressedPhotoDataUrl: '', // 新增表單暫存的壓縮相片
-      syncStatus: 'disconnected', // 'disconnected' | 'syncing' | 'synced' | 'error'
-      confirmCallback: null
-    };
+<script>
+const STORAGE_KEYS = {
+  RECORDS: 'gejia_records_v1',
+  STORES: 'gejia_stores_v1',
+  GH: 'gejia_gh_config_v1'
+};
 
-    /* ==========================================================================
-       2. UTF-8 安全 Base64 編碼/解碼 (確保繁體中文與相片在 GitHub API 永不出錯)
-       ========================================================================== */
-    function utf8ToBase64(str) {
-      const bytes = new TextEncoder().encode(str);
-      let binary = '';
-      const chunkSize = 0x8000;
-      for (let i = 0; i < bytes.length; i += chunkSize) {
-        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
-      }
-      return btoa(binary);
-    }
+const DEMO_RECORDS = [
+  { id: 'demo_1', name: '金象牌泰國香米', size: '5kg', store: "Sainsbury's", regPrice: 12.50, salePrice: 9.75, date: '2026-11-15', note: '示範資料', isDemo: true },
+  { id: 'demo_2', name: '金象牌泰國香米', size: '5kg', store: '天天超市', regPrice: 11.80, salePrice: null, date: '2026-11-10', note: '示範資料', isDemo: true },
+  { id: 'demo_3', name: '李錦記舊裝特級蠔油', size: '510g', store: '龍豐行', regPrice: 4.20, salePrice: 3.65, date: '2026-11-18', note: '示範資料', isDemo: true }
+];
 
-    function base64ToUtf8(b64) {
-      const clean = (b64 || '').replace(/\s+/g, '');
-      const binary = atob(clean);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
-      }
-      return new TextDecoder().decode(bytes);
-    }
+let records = [];
+let stores = [];
+let ghConfig = { owner: '', repo: 'gejia-data', token: '', path: 'gejia-data.json' };
+let currentPhotoBase64 = null;
+let parsedImportQueue = [];
 
-    /* ==========================================================================
-       3. 初始化、本機儲存讀寫與首次示範資料載入
-       ========================================================================== */
-    function getTodayISO() {
-      const d = new Date();
-      const yyyy = d.getFullYear();
-      const mm = String(d.getMonth() + 1).padStart(2, '0');
-      const dd = String(d.getDate()).padStart(2, '0');
-      return `${yyyy}-${mm}-${dd}`;
-    }
+// Safe storage helpers
+function loadLocal(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (e) { return fallback; }
+}
+function saveLocal(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {
+    showToast('⚠️ 手機本機空間已滿，請連接 GitHub 雲端儲存');
+  }
+}
 
-    function generateId(prefix = 'rec') {
-      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    }
+function initApp() {
+  // Migrate legacy keys if present
+  records = loadLocal(STORAGE_KEYS.RECORDS, null) || loadLocal('gejia_records', null);
+  if (!records) {
+    records = [...DEMO_RECORDS];
+    saveLocal(STORAGE_KEYS.RECORDS, records);
+  }
+  stores = loadLocal(STORAGE_KEYS.STORES, null) || loadLocal('gejia_stores', null);
+  if (!stores || !stores.length) {
+    stores = ["Sainsbury's", 'Ocado', '天天超市', '龍豐行', '華潤行'];
+    saveLocal(STORAGE_KEYS.STORES, stores);
+  }
+  const savedGh = loadLocal(STORAGE_KEYS.GH, null) || loadLocal('gejia_gh_config', null);
+  if (savedGh) ghConfig = { ...ghConfig, ...savedGh };
 
-    function loadLocalState() {
-      try {
-        const rawRecords = localStorage.getItem(KEYS.RECORDS);
-        const rawStores = localStorage.getItem(KEYS.STORES);
-        const rawDeleted = localStorage.getItem(KEYS.DELETED_IDS);
-        const rawGh = localStorage.getItem(KEYS.GH_CFG);
+  document.getElementById('inpDate').value = todayStr();
+  refreshStoreDropdowns();
+  renderSearch();
+  updateSyncBadge();
 
-        state.records = rawRecords ? JSON.parse(rawRecords) : [];
-        state.stores = rawStores ? JSON.parse(rawStores) : [];
-        state.deletedIds = rawDeleted ? JSON.parse(rawDeleted) : [];
-        if (rawGh) {
-          state.ghConfig = { ...state.ghConfig, ...JSON.parse(rawGh) };
-        }
+  if (ghConfig.owner && ghConfig.repo && ghConfig.token) {
+    pullFromGithub(true);
+  }
 
-        // 僅在首次啟動（未設定 gejia_initialized）時載入 3 筆示範資料
-        if (!localStorage.getItem(KEYS.INITIALIZED)) {
-          const today = getTodayISO();
-          const demoRecords = [
-            {
-              id: 'demo_rice_5kg',
-              productName: '金象牌泰國香米',
-              capacity: '5kg',
-              store: '示範超市 A',
-              regularPrice: 13.50,
-              salePrice: 10.99,
-              effectivePrice: 10.99,
-              date: today,
-              note: '示範特價紀錄',
-              photo: '',
-              isDemo: true,
-              createdAt: Date.now() - 2000,
-              updatedAt: Date.now() - 2000
-            },
-            {
-              id: 'demo_rice_10kg',
-              productName: '錦字牌絲苗米',
-              capacity: '10kg',
-              store: '示範超市 B',
-              regularPrice: 22.00,
-              salePrice: null,
-              effectivePrice: 22.00,
-              date: today,
-              note: '示範正價紀錄',
-              photo: '',
-              isDemo: true,
-              createdAt: Date.now() - 1000,
-              updatedAt: Date.now() - 1000
-            },
-            {
-              id: 'demo_yam_1',
-              productName: '新鮮淮山',
-              capacity: '1條',
-              store: '示範街市菜檔',
-              regularPrice: 2.80,
-              salePrice: 2.20,
-              effectivePrice: 2.20,
-              date: today,
-              note: '示範新鮮食材紀錄',
-              photo: '',
-              isDemo: true,
-              createdAt: Date.now(),
-              updatedAt: Date.now()
-            }
-          ];
-          state.records = demoRecords;
-          localStorage.setItem(KEYS.INITIALIZED, '1');
-          saveLocalState();
-        }
-      } catch (err) {
-        console.error('讀取本機資料失敗:', err);
-      }
-    }
+  document.addEventListener('click', (e) => {
+    const menu = document.getElementById('moreMenu');
+    if (menu && !e.target.closest('.header-actions')) menu.classList.remove('open');
+    const sug = document.getElementById('suggestList');
+    if (sug && !e.target.closest('#inpName') && !e.target.closest('#suggestList')) sug.style.display = 'none';
+  });
+}
 
-    function saveLocalState() {
-      try {
-        localStorage.setItem(KEYS.RECORDS, JSON.stringify(state.records));
-        localStorage.setItem(KEYS.STORES, JSON.stringify(state.stores));
-        // 保留最近 1000 筆已刪除 ID，防止跨裝置重新復活已刪除紀錄
-        const trimmedDeleted = state.deletedIds.slice(-1000);
-        state.deletedIds = trimmedDeleted;
-        localStorage.setItem(KEYS.DELETED_IDS, JSON.stringify(trimmedDeleted));
-      } catch (err) {
-        showToast('⚠️ 本機儲存空間已滿，建議清理舊相片');
-      }
-    }
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
 
-    function saveGithubConfigLocal() {
-      localStorage.setItem(KEYS.GH_CFG, JSON.stringify(state.ghConfig));
-    }
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2600);
+}
 
-    function isGithubConfigured() {
-      return Boolean(state.ghConfig.owner && state.ghConfig.repo && state.ghConfig.token);
-    }
+function toggleMoreMenu(e) {
+  e.stopPropagation();
+  document.getElementById('moreMenu').classList.toggle('open');
+}
 
-    /* ==========================================================================
-       4. 雲端狀態膠囊與 Toast 提示
-       ========================================================================== */
-    function updateSyncPill(status, customLabel) {
-      state.syncStatus = status;
-      const pill = document.getElementById('syncStatusPill');
-      pill.className = `sync-pill ${status}`;
-      if (customLabel) {
-        pill.textContent = customLabel;
-        return;
-      }
-      if (status === 'synced') pill.textContent = '☁️ 已同步';
-      else if (status === 'syncing') pill.textContent = '⏳ 同步中...';
-      else if (status === 'error') pill.textContent = '⚠️ 同步失敗';
-      else pill.textContent = '📱 未連雲端';
-    }
+function openModal(id) {
+  document.getElementById('moreMenu').classList.remove('open');
+  if (id === 'storeModal') renderStoreManager();
+  if (id === 'githubModal') {
+    document.getElementById('ghOwner').value = ghConfig.owner || '';
+    document.getElementById('ghRepo').value = ghConfig.repo || 'gejia-data';
+    document.getElementById('ghToken').value = ghConfig.token || '';
+    document.getElementById('ghStatusMsg').textContent = '';
+  }
+  if (id === 'importModal') {
+    document.getElementById('importRawText').value = '';
+    document.getElementById('importSummary').textContent = '';
+    document.getElementById('importPreviewWrap').style.display = 'none';
+    document.getElementById('confirmImportBtn').disabled = true;
+    parsedImportQueue = [];
+  }
+  document.getElementById(id).classList.add('open');
+}
 
-    let toastTimer = null;
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        el.classList.remove('show');
-      }, 2600);
-    }
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
 
-    /* ==========================================================================
-       5. GitHub Private Repository 雲端讀寫與自動合併引擎
-       ========================================================================== */
-    function mergeRemotePayload(remote) {
-      if (!remote || typeof remote !== 'object') return;
+function switchTab(tab) {
+  ['search', 'add', 'history'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = (t === tab) ? 'block' : 'none';
+    document.getElementById('nav-' + t).classList.toggle('active', t === tab);
+  });
+  if (tab === 'search') renderSearch();
+  if (tab === 'history') renderHistory();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 
-      const remoteDeleted = Array.isArray(remote.deletedIds) ? remote.deletedIds : [];
-      const mergedDeletedSet = new Set([...state.deletedIds, ...remoteDeleted]);
-      state.deletedIds = Array.from(mergedDeletedSet);
+function effectivePrice(r) {
+  return (r.salePrice !== null && r.salePrice !== undefined && r.salePrice !== '' && !isNaN(Number(r.salePrice)))
+    ? Number(r.salePrice)
+    : Number(r.regPrice);
+}
 
-      // 以 record.id 合併，尊重 deletedIds 並保留較新的 updatedAt
-      const recordMap = new Map();
-      for (const r of state.records) {
-        if (!mergedDeletedSet.has(r.id)) {
-          recordMap.set(r.id, r);
-        }
-      }
-      const remoteRecords = Array.isArray(remote.records) ? remote.records : [];
-      for (const rr of remoteRecords) {
-        if (!rr || !rr.id || mergedDeletedSet.has(rr.id)) continue;
-        const existing = recordMap.get(rr.id);
-        if (!existing || (rr.updatedAt || 0) >= (existing.updatedAt || 0)) {
-          recordMap.set(rr.id, rr);
-        }
-      }
-      state.records = Array.from(recordMap.values());
+function formatPriceHtml(r) {
+  const reg = Number(r.regPrice).toFixed(2);
+  if (r.salePrice !== null && r.salePrice !== undefined && r.salePrice !== '' && !isNaN(Number(r.salePrice))) {
+    const sale = Number(r.salePrice).toFixed(2);
+    return `<span class="price-sale">£${sale}</span><span class="price-strike">正價 £${reg}</span>`;
+  }
+  return `<span class="price-final">£${reg}</span>`;
+}
 
-      // 合併商店清單（去重複）
-      const remoteStores = Array.isArray(remote.stores) ? remote.stores : [];
-      const storeSet = new Set([...state.stores, ...remoteStores]);
-      state.stores = Array.from(storeSet).filter(Boolean);
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+}
 
-      saveLocalState();
-      refreshAllViews();
-    }
+// --- SEARCH TAB ---
+function onSearchInput() {
+  renderSearch();
+}
 
-    async function fetchGithubFileInfo() {
-      const { owner, repo, token } = state.ghConfig;
-      const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/data.json?t=${Date.now()}`;
-      const res = await fetch(url, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/vnd.github+json'
-        }
-      });
-      return res;
-    }
+function selectSearchProduct(name) {
+  document.getElementById('searchInput').value = name;
+  document.getElementById('filterSize').value = '';
+  renderSearch();
+}
 
-    async function pullFromGithub(silent = false) {
-      if (!isGithubConfigured()) {
-        updateSyncPill('disconnected');
-        return false;
-      }
-      updateSyncPill('syncing');
-      try {
-        const res = await fetchGithubFileInfo();
-        if (res.status === 404) {
-          // 檢查資料庫本身是否存在
-          const { owner, repo, token } = state.ghConfig;
-          const repoCheck = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
-            headers: {
-              'Authorization': `Bearer ${token}`,
-              'Accept': 'application/vnd.github+json'
-            }
-          });
-          if (!repoCheck.ok) {
-            throw new Error(repoCheck.status === 401 ? 'Token 無效或已過期' : '找不到此私人資料庫，請檢查名稱');
-          }
-          // 資料庫是全新的，自動建立 data.json 並上傳本機資料
-          const pushed = await pushToGithub(silent);
-          return pushed;
-        }
+function clearSearch() {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('filterSize').value = '';
+  document.getElementById('filterStore').value = '';
+  renderSearch();
+}
 
-        if (!res.ok) {
-          throw new Error(res.status === 401 || res.status === 403 ? 'Token 權限不足（需 Contents 讀寫權限）' : `GitHub 錯誤 (${res.status})`);
-        }
+function renderSearch() {
+  const q = document.getElementById('searchInput').value.trim();
+  const qLower = q.toLowerCase();
+  document.getElementById('clearSearchBtn').style.display = q ? 'block' : 'none';
 
-        const data = await res.json();
-        if (data && data.content) {
-          const decodedText = base64ToUtf8(data.content);
-          const remotePayload = JSON.parse(decodedText);
-          mergeRemotePayload(remotePayload);
-        }
+  // Matched products by keyword
+  const keywordMatched = q
+    ? records.filter(r => r.name.toLowerCase().includes(qLower) || (r.note && r.note.toLowerCase().includes(qLower)))
+    : records;
 
-        updateSyncPill('synced');
-        if (!silent) showToast('☁️ 已從 GitHub 載入最新資料');
-        return true;
-      } catch (err) {
-        console.error('pullFromGithub 失敗:', err);
-        updateSyncPill('error');
-        if (!silent) showToast(`⚠️ ${err.message || '從 GitHub 載入失敗'}`);
-        return false;
-      }
-    }
+  // Distinct product names matching keyword
+  const matchedNames = [...new Set(keywordMatched.map(r => r.name))];
+  const exactProduct = matchedNames.find(n => n.toLowerCase() === qLower) || null;
 
-    async function pushToGithub(silent = true, retryCount = 0) {
-      if (!isGithubConfigured()) {
-        updateSyncPill('disconnected');
-        return false;
-      }
-      updateSyncPill('syncing');
-      const { owner, repo, token } = state.ghConfig;
-      const putUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/data.json`;
+  // Locked product banner
+  const banner = document.getElementById('lockedProductBanner');
+  if (exactProduct) {
+    banner.style.display = 'flex';
+    document.getElementById('lockedProductName').textContent = exactProduct;
+  } else {
+    banner.style.display = 'none';
+  }
 
-      try {
-        // 先取得最新檔案 sha 與遠端內容（避免覆蓋另一半剛新增的資料）
-        let sha = null;
-        const checkRes = await fetchGithubFileInfo();
-        if (checkRes.ok) {
-          const existingFile = await checkRes.json();
-          sha = existingFile.sha;
-          if (existingFile.content) {
-            try {
-              const remoteObj = JSON.parse(base64ToUtf8(existingFile.content));
-              mergeRemotePayload(remoteObj);
-            } catch (_) {}
-          }
-        } else if (checkRes.status !== 404) {
-          throw new Error(checkRes.status === 401 || checkRes.status === 403 ? 'Token 無效或權限不足' : `連線錯誤 (${checkRes.status})`);
-        }
+  // Product quick chips (show when keyword matches multiple products, or when empty show top 8 recent products)
+  const chipsDiv = document.getElementById('productChips');
+  if (!exactProduct) {
+    const chipNames = q ? matchedNames.slice(0, 12) : [...new Set([...records].reverse().map(r => r.name))].slice(0, 8);
+    chipsDiv.innerHTML = chipNames.map(n =>
+      `<button type="button" class="chip" onclick="selectSearchProduct('${escapeHtml(n).replace(/'/g, "\\'")}')">${escapeHtml(n)}</button>`
+    ).join('');
+  } else {
+    chipsDiv.innerHTML = '';
+  }
 
-        const payload = {
-          records: state.records,
-          stores: state.stores,
-          deletedIds: state.deletedIds,
-          updatedAt: new Date().toISOString()
-        };
+  // Dynamic Size dropdown based on matched records
+  const sizeSel = document.getElementById('filterSize');
+  const prevSize = sizeSel.value;
+  const availableSizes = [...new Set(keywordMatched.map(r => r.size).filter(Boolean))];
+  sizeSel.innerHTML = '<option value="">全部容量</option>' +
+    availableSizes.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+  if (availableSizes.includes(prevSize)) sizeSel.value = prevSize;
+  const selectedSize = sizeSel.value;
 
-        const bodyObj = {
-          message: `Update price data (${new Date().toLocaleString('zh-HK')})`,
-          content: utf8ToBase64(JSON.stringify(payload))
-        };
-        if (sha) {
-          bodyObj.sha = sha;
-        }
+  // Store dropdown
+  const storeSel = document.getElementById('filterStore');
+  const prevStore = storeSel.value;
+  const allStoreNames = [...new Set([...stores, ...keywordMatched.map(r => r.store)])];
+  storeSel.innerHTML = '<option value="">全部商店</option>' +
+    allStoreNames.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+  if (allStoreNames.includes(prevStore)) storeSel.value = prevStore;
+  const selectedStore = storeSel.value;
 
-        const putRes = await fetch(putUrl, {
-          method: 'PUT',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Accept': 'application/vnd.github+json',
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(bodyObj)
-        });
+  // Apply size & store filters
+  const filtered = keywordMatched.filter(r => {
+    if (selectedSize && r.size !== selectedSize) return false;
+    if (selectedStore && r.store !== selectedStore) return false;
+    return true;
+  });
 
-        // 若發生 409 版本衝突，自動重新拉取合併並重試一次
-        if (putRes.status === 409 && retryCount < 1) {
-          return await pushToGithub(silent, retryCount + 1);
-        }
+  const container = document.getElementById('searchResults');
+  if (!filtered.length) {
+    container.innerHTML = `<div class="empty-state">找不到符合的格價紀錄。<br>點擊下方「➕ 記錄價格」新增一筆吧！</div>`;
+    return;
+  }
 
-        if (!putRes.ok) {
-          throw new Error(`上傳失敗 (${putRes.status})`);
-        }
+  // Group by store and build 3-point summary (Latest, 6M Lowest, All-time Lowest)
+  const sixMonthsAgo = new Date();
+  sixMonthsAgo.setDate(sixMonthsAgo.getDate() - 180);
+  const sixMStr = sixMonthsAgo.toISOString().slice(0, 10);
 
-        updateSyncPill('synced');
-        if (!silent) showToast('☁️ 已成功同步至 GitHub');
-        return true;
-      } catch (err) {
-        console.error('pushToGithub 失敗:', err);
-        updateSyncPill('error');
-        if (!silent) showToast(`⚠️ ${err.message || '同步至 GitHub 失敗'}`);
-        return false;
-      }
-    }
+  const byStore = {};
+  filtered.forEach(r => {
+    if (!byStore[r.store]) byStore[r.store] = [];
+    byStore[r.store].push(r);
+  });
 
-    /* ==========================================================================
-       6. GitHub 設定視窗與夫妻一鍵設定碼
-       ========================================================================== */
-    function openGithubModal() {
-      document.getElementById('ghOwner').value = state.ghConfig.owner || '';
-      document.getElementById('ghRepo').value = state.ghConfig.repo || 'gejia-data';
-      document.getElementById('ghToken').value = state.ghConfig.token || '';
-      document.getElementById('coupleCodeInput').value = '';
-      openModal('githubModal');
-    }
+  // Sort stores by lowest latest price
+  const storeGroups = Object.keys(byStore).map(storeName => {
+    const list = byStore[storeName].slice().sort((a, b) => b.date.localeCompare(a.date));
+    const latest = list[0];
+    const minAll = list.reduce((best, cur) => effectivePrice(cur) < effectivePrice(best) ? cur : best, list[0]);
+    const list6m = list.filter(r => r.date >= sixMStr);
+    const min6m = list6m.length
+      ? list6m.reduce((best, cur) => effectivePrice(cur) < effectivePrice(best) ? cur : best, list6m[0])
+      : null;
 
-    function toggleTokenVisibility() {
-      const input = document.getElementById('ghToken');
-      input.type = input.type === 'password' ? 'text' : 'password';
-    }
-
-    async function testAndSaveGithubConfig() {
-      const owner = document.getElementById('ghOwner').value.trim();
-      const repo = document.getElementById('ghRepo').value.trim() || 'gejia-data';
-      const token = document.getElementById('ghToken').value.trim();
-
-      if (!owner || !repo || !token) {
-        showToast('請填寫完整的用戶名、資料庫名稱及 Token');
-        return;
-      }
-
-      state.ghConfig = { owner, repo, token };
-      saveGithubConfigLocal();
-
-      const ok = await pullFromGithub(false);
-      if (ok) {
-        closeModal('githubModal');
-      }
-    }
-
-    async function manualPullFromGithub() {
-      const owner = document.getElementById('ghOwner').value.trim();
-      const repo = document.getElementById('ghRepo').value.trim() || 'gejia-data';
-      const token = document.getElementById('ghToken').value.trim();
-      if (owner && repo && token) {
-        state.ghConfig = { owner, repo, token };
-        saveGithubConfigLocal();
-      }
-      await pullFromGithub(false);
-    }
-
-    async function manualPushToGithub() {
-      const owner = document.getElementById('ghOwner').value.trim();
-      const repo = document.getElementById('ghRepo').value.trim() || 'gejia-data';
-      const token = document.getElementById('ghToken').value.trim();
-      if (owner && repo && token) {
-        state.ghConfig = { owner, repo, token };
-        saveGithubConfigLocal();
-      }
-      await pushToGithub(false);
-    }
-
-    function copyTextToClipboard(text) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.left = '-9999px';
-      document.body.appendChild(ta);
-      ta.select();
-      let success = false;
-      try {
-        success = document.execCommand('copy');
-      } catch (_) {}
-      document.body.removeChild(ta);
-      return success;
-    }
-
-    function copyCoupleShareCode() {
-      const owner = document.getElementById('ghOwner').value.trim() || state.ghConfig.owner;
-      const repo = document.getElementById('ghRepo').value.trim() || state.ghConfig.repo || 'gejia-data';
-      const token = document.getElementById('ghToken').value.trim() || state.ghConfig.token;
-
-      if (!owner || !repo || !token) {
-        showToast('請先填寫並儲存 GitHub 設定');
-        return;
-      }
-
-      const code = 'GEJIA_GH:' + utf8ToBase64(JSON.stringify({ owner, repo, token }));
-      if (copyTextToClipboard(code)) {
-        showToast('📋 已複製夫妻一鍵設定碼，可直接貼給另一半！');
-      } else {
-        showToast('複製失敗，請手動選取複製');
-      }
-    }
-
-    async function applyCoupleShareCode() {
-      const raw = document.getElementById('coupleCodeInput').value.trim();
-      if (!raw.startsWith('GEJIA_GH:')) {
-        showToast('設定碼格式不正確，應以 GEJIA_GH: 開頭');
-        return;
-      }
-      try {
-        const parsed = JSON.parse(base64ToUtf8(raw.slice('GEJIA_GH:'.length)));
-        if (!parsed.owner || !parsed.repo || !parsed.token) {
-          throw new Error('設定碼內容不完整');
-        }
-        state.ghConfig = {
-          owner: parsed.owner,
-          repo: parsed.repo,
-          token: parsed.token
-        };
-        saveGithubConfigLocal();
-        document.getElementById('ghOwner').value = parsed.owner;
-        document.getElementById('ghRepo').value = parsed.repo;
-        document.getElementById('ghToken').value = parsed.token;
-
-        const ok = await pullFromGithub(false);
-        if (ok) {
-          closeModal('githubModal');
-        }
-      } catch (err) {
-        showToast('⚠️ 設定碼解析失敗，請確認有完整複製');
-      }
-    }
-
-    /* ==========================================================================
-       7. 刪除紀錄與清空示範資料功能
-       ========================================================================== */
-    function openConfirmDialog(title, message, okBtnLabel, onConfirm) {
-      document.getElementById('confirmTitle').textContent = title;
-      document.getElementById('confirmMessage').textContent = message;
-      const okBtn = document.getElementById('confirmOkBtn');
-      okBtn.textContent = okBtnLabel || '確定刪除';
-      okBtn.onclick = async () => {
-        closeModal('confirmModal');
-        await onConfirm();
-      };
-      openModal('confirmModal');
-    }
-
-    function confirmDeleteRecord(recordId) {
-      const rec = state.records.find(r => r.id === recordId);
+    // Deduplicate milestones by record id
+    const milestoneMap = new Map();
+    const addBadge = (rec, label, cls) => {
       if (!rec) return;
-      openConfirmDialog(
-        '刪除格價紀錄',
-        `確定要永久刪除「${rec.productName} (${rec.capacity}) - ${rec.store} (£${Number(rec.effectivePrice).toFixed(2)})」嗎？`,
-        '🗑️ 確定刪除',
-        async () => {
-          state.records = state.records.filter(r => r.id !== recordId);
-          if (!state.deletedIds.includes(recordId)) {
-            state.deletedIds.push(recordId);
-          }
-          saveLocalState();
-          refreshAllViews();
-          showToast('🗑️ 已刪除該筆紀錄');
-          await pushToGithub(true);
-        }
-      );
-    }
+      if (!milestoneMap.has(rec.id)) milestoneMap.set(rec.id, { rec, badges: [] });
+      milestoneMap.get(rec.id).badges.push({ label, cls });
+    };
+    addBadge(latest, '🕒 最近價格', 'badge-latest');
+    addBadge(min6m, '📅 近6個月最低', 'badge-6m');
+    addBadge(minAll, '👑 歷史最低', 'badge-min');
 
-    function confirmClearDemo() {
-      const demoList = state.records.filter(r => r.isDemo);
-      if (demoList.length === 0) {
-        showToast('目前沒有示範資料');
-        return;
-      }
-      openConfirmDialog(
-        '清空示範資料',
-        `確定要一鍵清空全部 ${demoList.length} 筆示範資料嗎？你自行新增的紀錄會完整保留。`,
-        '🧹 清空示範資料',
-        async () => {
-          const demoIds = demoList.map(r => r.id);
-          state.records = state.records.filter(r => !r.isDemo);
-          state.deletedIds = Array.from(new Set([...state.deletedIds, ...demoIds]));
-          if (state.selectedProductChip && !state.records.some(r => r.productName === state.selectedProductChip)) {
-            state.selectedProductChip = '';
-          }
-          saveLocalState();
-          refreshAllViews();
-          showToast('🧹 已清空全部示範資料');
-          await pushToGithub(true);
-        }
-      );
-    }
+    return {
+      storeName,
+      latestPrice: effectivePrice(latest),
+      items: Array.from(milestoneMap.values()),
+      totalCount: list.length
+    };
+  }).sort((a, b) => a.latestPrice - b.latestPrice);
 
-    function confirmClearAll() {
-      if (state.records.length === 0) {
-        showToast('目前沒有任何紀錄可清空');
-        return;
-      }
-      openConfirmDialog(
-        '清空全部紀錄',
-        `警告：這將會永久刪除全部 ${state.records.length} 筆價格紀錄（包含雲端同步紀錄），確定繼續嗎？`,
-        '⚠️ 確定全部清空',
-        async () => {
-          const allIds = state.records.map(r => r.id);
-          state.records = [];
-          state.deletedIds = Array.from(new Set([...state.deletedIds, ...allIds]));
-          state.selectedProductChip = '';
-          saveLocalState();
-          refreshAllViews();
-          showToast('已清空全部紀錄');
-          await pushToGithub(true);
-        }
-      );
-    }
+  container.innerHTML = storeGroups.map(g => {
+    const rowsHtml = g.items.map(({ rec, badges }) => {
+      const badgesHtml = badges.map(b => `<span class="badge ${b.cls}">${b.label}</span>`).join('');
+      const showName = !exactProduct;
+      const showSize = Boolean(rec.size) && !selectedSize;
+      const photoHtml = rec.photo
+        ? `<img src="${rec.photo}" class="thumb" alt="相片" onclick="openPhotoLightbox('${rec.id}')">`
+        : '';
 
-    /* ==========================================================================
-       8. 分頁 1：🔍 查價搜尋與各店 3 點里程碑渲染
-       ========================================================================== */
-    function handleSearchInput() {
-      const val = document.getElementById('searchInput').value;
-      document.getElementById('searchClearBtn').classList.toggle('visible', val.length > 0);
-      // 若使用者手動修改文字且與鎖定膠囊不同，解除膠囊鎖定
-      if (state.selectedProductChip && val.trim() !== state.selectedProductChip) {
-        state.selectedProductChip = '';
-      }
-      updateSearchDynamicFilters();
-      renderSearchResults();
-    }
-
-    function clearSearchInput() {
-      document.getElementById('searchInput').value = '';
-      state.selectedProductChip = '';
-      document.getElementById('searchClearBtn').classList.remove('visible');
-      updateSearchDynamicFilters();
-      renderSearchResults();
-    }
-
-    function toggleProductChip(productName) {
-      if (state.selectedProductChip === productName) {
-        state.selectedProductChip = '';
-        document.getElementById('searchInput').value = '';
-        document.getElementById('searchClearBtn').classList.remove('visible');
-      } else {
-        state.selectedProductChip = productName;
-        document.getElementById('searchInput').value = productName;
-        document.getElementById('searchClearBtn').classList.add('visible');
-      }
-      updateSearchDynamicFilters();
-      renderSearchResults();
-    }
-
-    function getKeywordMatchedRecords() {
-      const rawQuery = document.getElementById('searchInput').value.trim().toLowerCase();
-      if (state.selectedProductChip) {
-        return state.records.filter(r => r.productName === state.selectedProductChip);
-      }
-      if (!rawQuery) {
-        return [...state.records];
-      }
-      return state.records.filter(r =>
-        (r.productName || '').toLowerCase().includes(rawQuery) ||
-        (r.store || '').toLowerCase().includes(rawQuery) ||
-        (r.capacity || '').toLowerCase().includes(rawQuery) ||
-        (r.note || '').toLowerCase().includes(rawQuery)
-      );
-    }
-
-    function updateSearchDynamicFilters() {
-      const matched = getKeywordMatchedRecords();
-
-      // 1. 更新符合貨品快速點選膠囊
-      const chipsContainer = document.getElementById('productQuickChips');
-      const distinctProducts = Array.from(new Set(matched.map(r => r.productName))).slice(0, 14);
-      chipsContainer.innerHTML = distinctProducts.map(name => {
-        const activeClass = state.selectedProductChip === name ? 'active' : '';
-        return `<button type="button" class="chip ${activeClass}" onclick="toggleProductChip('${escapeHtmlAttr(name)}')">${escapeHtml(name)}</button>`;
-      }).join('');
-
-      // 2. 動態更新「選容量」下拉選單
-      const capSelect = document.getElementById('filterCapacity');
-      const prevCap = capSelect.value;
-      const distinctCaps = Array.from(new Set(matched.map(r => r.capacity).filter(Boolean)));
-      capSelect.innerHTML = `<option value="ALL">全部容量</option>` +
-        distinctCaps.map(c => `<option value="${escapeHtmlAttr(c)}">${escapeHtml(c)}</option>`).join('');
-      capSelect.value = distinctCaps.includes(prevCap) ? prevCap : 'ALL';
-
-      // 3. 動態更新「選商店」下拉選單
-      const storeSelect = document.getElementById('filterStore');
-      const prevStore = storeSelect.value;
-      const distinctStores = Array.from(new Set([
-        ...matched.map(r => r.store).filter(Boolean),
-        ...state.stores
-      ]));
-      storeSelect.innerHTML = `<option value="ALL">全部商店</option>` +
-        distinctStores.map(s => `<option value="${escapeHtmlAttr(s)}">${escapeHtml(s)}</option>`).join('');
-      storeSelect.value = distinctStores.includes(prevStore) ? prevStore : 'ALL';
-    }
-
-    function computeMilestonesForList(list) {
-      if (!list || list.length === 0) return [];
-      const sixMonthsAgo = new Date();
-      sixMonthsAgo.setDate(sixMonthsAgo.getDate() - 183);
-      const sixMonthCutoff = sixMonthsAgo.toISOString().slice(0, 10);
-
-      // 按日期新到舊排序（同日則較後建立者在前）
-      const byDateDesc = [...list].sort((a, b) => {
-        if (b.date !== a.date) return b.date.localeCompare(a.date);
-        return (b.createdAt || 0) - (a.createdAt || 0);
-      });
-
-      const latestRec = byDateDesc[0];
-
-      // 歷史最低（同價取最新日期）
-      const allTimeLowest = [...byDateDesc].sort((a, b) => a.effectivePrice - b.effectivePrice)[0];
-
-      // 近 6 個月最低
-      const recent6mList = byDateDesc.filter(r => r.date >= sixMonthCutoff);
-      const sixMonthLowest = recent6mList.length > 0
-        ? [...recent6mList].sort((a, b) => a.effectivePrice - b.effectivePrice)[0]
-        : null;
-
-      // 去重複合併相同紀錄的標籤
-      const ordered = [];
-      const map = new Map();
-
-      function attach(rec, badgeType, badgeText) {
-        if (!rec) return;
-        if (!map.has(rec.id)) {
-          const entry = { record: rec, badges: [] };
-          map.set(rec.id, entry);
-          ordered.push(entry);
-        }
-        map.get(rec.id).badges.push({ type: badgeType, text: badgeText });
-      }
-
-      attach(latestRec, 'latest', '🕒 最近價格');
-      attach(sixMonthLowest, 'sixm', '📅 近6個月最低');
-      attach(allTimeLowest, 'alltime', '👑 歷史最低');
-
-      return ordered;
-    }
-
-    function renderSearchResults() {
-      // 更新示範資料橫幅顯示狀態
-      const hasDemo = state.records.some(r => r.isDemo);
-      document.getElementById('demoBanner').style.display = hasDemo ? 'flex' : 'none';
-
-      const container = document.getElementById('searchResultsContainer');
-      let filtered = getKeywordMatchedRecords();
-
-      const selectedCap = document.getElementById('filterCapacity').value;
-      const selectedStore = document.getElementById('filterStore').value;
-
-      if (selectedCap !== 'ALL') {
-        filtered = filtered.filter(r => r.capacity === selectedCap);
-      }
-      if (selectedStore !== 'ALL') {
-        filtered = filtered.filter(r => r.store === selectedStore);
-      }
-
-      if (filtered.length === 0) {
-        container.innerHTML = `
-          <div class="card empty-state">
-            <div class="empty-state-icon">🛒</div>
-            <div style="font-weight: 700; color: var(--text); margin-bottom: 4px;">找不到符合的格價紀錄</div>
-            <div style="font-size: 13px;">試試清除搜尋關鍵字，或點下方「＋ 記錄價格」新增第一筆！</div>
-          </div>
-        `;
-        return;
-      }
-
-      // 極簡卡片標題判斷：鎖定單一貨品名稱時隱藏重複貨品名；同時指定容量時連容量一併隱藏
-      const distinctProductNames = new Set(filtered.map(r => r.productName));
-      const hideProductName = Boolean(state.selectedProductChip) || distinctProductNames.size === 1;
-      const hideCapacity = hideProductName && selectedCap !== 'ALL';
-
-      // 按商店分組
-      const storeGroupsMap = new Map();
-      for (const r of filtered) {
-        const sName = r.store || '未分類商店';
-        if (!storeGroupsMap.has(sName)) {
-          storeGroupsMap.set(sName, []);
-        }
-        storeGroupsMap.get(sName).push(r);
-      }
-
-      // 為每間商店計算里程碑，並以最低「最近價格」升冪排序（最抵買排最頂）
-      const storeCardsData = Array.from(storeGroupsMap.entries()).map(([storeName, storeRecords]) => {
-        // 若同一商店內包含多個貨品/容量，分別計算各 (貨品+容量) 的 3 點里程碑再彙整
-        const subGroups = new Map();
-        for (const r of storeRecords) {
-          const key = `${r.productName}__${r.capacity}`;
-          if (!subGroups.has(key)) subGroups.set(key, []);
-          subGroups.get(key).push(r);
-        }
-
-        let milestones = [];
-        for (const subList of subGroups.values()) {
-          milestones = milestones.concat(computeMilestonesForList(subList));
-        }
-
-        // 找出該店最低的「最近價格」作排序依據
-        const latestPrices = milestones
-          .filter(m => m.badges.some(b => b.type === 'latest'))
-          .map(m => m.record.effectivePrice);
-        const lowestCurrentPrice = latestPrices.length > 0
-          ? Math.min(...latestPrices)
-          : Math.min(...storeRecords.map(r => r.effectivePrice));
-
-        // 該店全部紀錄（按日期新到舊）
-        const allSorted = [...storeRecords].sort((a, b) => {
-          if (b.date !== a.date) return b.date.localeCompare(a.date);
-          return (b.createdAt || 0) - (a.createdAt || 0);
-        });
-
-        return {
-          storeName,
-          milestones,
-          lowestCurrentPrice,
-          allSorted
-        };
-      });
-
-      storeCardsData.sort((a, b) => a.lowestCurrentPrice - b.lowestCurrentPrice);
-
-      container.innerHTML = storeCardsData.map((card, idx) => {
-        const rankBadge = idx === 0 && storeCardsData.length > 1
-          ? `<span class="store-rank-badge">🏆 目前最抵</span>`
-          : '';
-
-        const milestonesHtml = card.milestones.map(m => {
-          const r = m.record;
-          const badgesHtml = m.badges.map(b => `<span class="m-badge ${b.type}">${b.text}</span>`).join('') +
-            (r.isDemo ? `<span class="m-badge demo">示範</span>` : '');
-
-          let titleLine = '';
-          if (!hideProductName && !hideCapacity) {
-            titleLine = `${escapeHtml(r.productName)} <span style="color: var(--text-muted); font-weight: 600;">(${escapeHtml(r.capacity)})</span>`;
-          } else if (hideProductName && !hideCapacity) {
-            titleLine = `規格：${escapeHtml(r.capacity)}`;
-          }
-
-          const hasSale = r.salePrice !== null && r.salePrice !== undefined && Number(r.salePrice) < Number(r.regularPrice);
-          const priceHtml = hasSale
-            ? `<span class="price-reg-strike">£${Number(r.regularPrice).toFixed(2)}</span><span class="price-main is-sale">£${Number(r.salePrice).toFixed(2)}</span>`
-            : `<span class="price-main">£${Number(r.effectivePrice).toFixed(2)}</span>`;
-
-          const photoHtml = r.photo
-            ? `<img class="thumb-img" src="${r.photo}" alt="貨品相片" onclick="openLightbox('${r.id}')" />`
-            : '';
-
-          return `
-            <div class="milestone-row">
-              <div class="milestone-info">
-                <div class="badges-wrap">${badgesHtml}</div>
-                ${titleLine ? `<div class="item-meta-line">${titleLine}</div>` : ''}
-                <div class="date-note-line">
-                  ${escapeHtml(r.date)}${r.note ? ` · ${escapeHtml(r.note)}` : ''}
-                </div>
-              </div>
-              <div class="milestone-right">
-                <div class="price-box">${priceHtml}</div>
-                ${photoHtml}
-                <button type="button" class="del-icon-btn" title="刪除此紀錄" onclick="confirmDeleteRecord('${r.id}')">🗑️</button>
-              </div>
+      return `
+        <div class="record-row">
+          <div class="record-main">
+            <div class="badges">${badgesHtml}</div>
+            ${showName ? `<div class="prod-title">${escapeHtml(rec.name)}</div>` : ''}
+            <div class="price-line">
+              ${showSize ? `<span class="size-tag">${escapeHtml(rec.size)}</span>` : ''}
+              ${formatPriceHtml(rec)}
             </div>
-          `;
-        }).join('');
-
-        const drawerId = `storeDrawer_${idx}`;
-        const allRowsHtml = card.allSorted.map(r => {
-          const hasSale = r.salePrice !== null && r.salePrice !== undefined && Number(r.salePrice) < Number(r.regularPrice);
-          const priceText = hasSale
-            ? `<span style="text-decoration:line-through; color:#94a3b8; font-size:12px;">£${Number(r.regularPrice).toFixed(2)}</span> <strong style="color:#d97706;">£${Number(r.salePrice).toFixed(2)}</strong>`
-            : `<strong>£${Number(r.effectivePrice).toFixed(2)}</strong>`;
-          return `
-            <div class="milestone-row" style="padding: 8px 0;">
-              <div class="milestone-info">
-                <div class="item-meta-line" style="font-size: 13px;">
-                  ${escapeHtml(r.productName)} (${escapeHtml(r.capacity)}) ${r.isDemo ? '<span class="m-badge demo">示範</span>' : ''}
-                </div>
-                <div class="date-note-line">${escapeHtml(r.date)}${r.note ? ` · ${escapeHtml(r.note)}` : ''}</div>
-              </div>
-              <div class="milestone-right">
-                <div style="font-size: 14px;">${priceText}</div>
-                ${r.photo ? `<img class="thumb-img" style="width:36px;height:36px;" src="${r.photo}" alt="相片" onclick="openLightbox('${r.id}')" />` : ''}
-                <button type="button" class="del-icon-btn" style="width:28px;height:28px;" onclick="confirmDeleteRecord('${r.id}')">🗑️</button>
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        return `
-          <div class="store-card">
-            <div class="store-card-header">
-              <div class="store-title">🏪 ${escapeHtml(card.storeName)}</div>
-              ${rankBadge}
-            </div>
-            <div class="milestone-list">
-              ${milestonesHtml}
-            </div>
-            <button type="button" class="expand-all-btn" onclick="toggleStoreDrawer('${drawerId}', this, ${card.allSorted.length})">
-              ▼ 查看該店全部紀錄 (${card.allSorted.length}筆)
-            </button>
-            <div id="${drawerId}" class="all-records-drawer">
-              ${allRowsHtml}
+            <div class="meta-line">
+              📅 ${escapeHtml(rec.date)}${rec.note ? ' · ' + escapeHtml(rec.note) : ''}
             </div>
           </div>
-        `;
-      }).join('');
-    }
-
-    function toggleStoreDrawer(drawerId, btn, count) {
-      const el = document.getElementById(drawerId);
-      const isOpen = el.classList.toggle('open');
-      btn.textContent = isOpen ? `▲ 收起全部紀錄 (${count}筆)` : `▼ 查看該店全部紀錄 (${count}筆)`;
-    }
-
-    /* ==========================================================================
-       9. 分頁 2：＋ 記錄價格、自動完成建議、相片壓縮與儲存
-       ========================================================================== */
-    function renderAddStoreDropdown(selectStoreName) {
-      const select = document.getElementById('recStore');
-      const currentVal = selectStoreName || select.value;
-      if (state.stores.length === 0) {
-        select.innerHTML = `<option value="">-- 請先按右方「+ 新增商店」 --</option>`;
-        return;
-      }
-      select.innerHTML = `<option value="">-- 請選擇商店 --</option>` +
-        state.stores.map(s => `<option value="${escapeHtmlAttr(s)}">${escapeHtml(s)}</option>`).join('');
-      if (currentVal && state.stores.includes(currentVal)) {
-        select.value = currentVal;
-      }
-    }
-
-    function setCapacityPreset(val) {
-      document.getElementById('recCapacity').value = val;
-    }
-
-    function toggleInlineAddStore() {
-      const box = document.getElementById('inlineAddStoreBox');
-      const isHidden = box.style.display === 'none';
-      box.style.display = isHidden ? 'flex' : 'none';
-      if (isHidden) {
-        document.getElementById('inlineNewStoreInput').focus();
-      }
-    }
-
-    async function saveInlineNewStore() {
-      const input = document.getElementById('inlineNewStoreInput');
-      const name = input.value.trim();
-      if (!name) {
-        showToast('請輸入商店名稱');
-        return;
-      }
-      if (!state.stores.includes(name)) {
-        state.stores.push(name);
-        saveLocalState();
-        renderAddStoreDropdown(name);
-        updateSearchDynamicFilters();
-        showToast(`✅ 已新增商店「${name}」`);
-        await pushToGithub(true);
-      } else {
-        renderAddStoreDropdown(name);
-      }
-      input.value = '';
-      document.getElementById('inlineAddStoreBox').style.display = 'none';
-    }
-
-    function handleProductAutocomplete() {
-      const input = document.getElementById('recProduct');
-      const listEl = document.getElementById('productAutocomplete');
-      const q = input.value.trim().toLowerCase();
-
-      // 取得每個貨品名稱最新的一筆紀錄作為範本
-      const latestByProduct = new Map();
-      const sorted = [...state.records].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      for (const r of sorted) {
-        if (!latestByProduct.has(r.productName)) {
-          latestByProduct.set(r.productName, r);
-        }
-      }
-
-      const matches = Array.from(latestByProduct.values())
-        .filter(r => !q || r.productName.toLowerCase().includes(q))
-        .slice(0, 8);
-
-      if (matches.length === 0) {
-        listEl.classList.remove('open');
-        return;
-      }
-
-      listEl.innerHTML = matches.map(r => `
-        <div class="ac-item" onclick="applyProductSuggestion('${r.id}')">
-          <div>
-            <div style="font-weight: 700; font-size: 14px;">${escapeHtml(r.productName)}</div>
-            <div style="font-size: 12px; color: var(--text-muted);">${escapeHtml(r.capacity)} · ${escapeHtml(r.store)}</div>
+          <div class="record-right">
+            ${photoHtml}
+            <button type="button" class="icon-btn" title="編輯或補加相片" onclick="startEditRecord('${rec.id}')">✏️</button>
+            <button type="button" class="icon-btn" title="刪除紀錄" onclick="deleteRecord('${rec.id}')">🗑️</button>
           </div>
-          <div style="font-weight: 800; color: var(--primary-dark);">£${Number(r.effectivePrice).toFixed(2)}</div>
         </div>
-      `).join('');
-      listEl.classList.add('open');
+      `;
+    }).join('');
+
+    return `
+      <div class="store-card">
+        <div class="store-header">
+          <span>🏪 ${escapeHtml(g.storeName)}</span>
+          <span style="font-size:12px; color:var(--muted); font-weight:600;">共 ${g.totalCount} 筆紀錄</span>
+        </div>
+        ${rowsHtml}
+      </div>
+    `;
+  }).join('');
+}
+
+function openPhotoLightbox(id) {
+  const rec = records.find(r => r.id === id);
+  if (rec && rec.photo) {
+    document.getElementById('lightboxImg').src = rec.photo;
+    openModal('photoModal');
+  }
+}
+
+// --- ADD / EDIT RECORD ---
+function refreshStoreDropdowns() {
+  const sel = document.getElementById('inpStore');
+  const prev = sel.value;
+  const allStores = [...new Set([...stores, ...records.map(r => r.store)])];
+  sel.innerHTML = allStores.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+  if (allStores.includes(prev)) sel.value = prev;
+}
+
+function setSize(val) {
+  document.getElementById('inpSize').value = val;
+}
+
+function quickAddStore() {
+  const name = prompt('請輸入新商店名稱：');
+  if (!name || !name.trim()) return;
+  const clean = name.trim();
+  if (!stores.includes(clean)) {
+    stores.push(clean);
+    saveLocal(STORAGE_KEYS.STORES, stores);
+    pushToGithub();
+  }
+  refreshStoreDropdowns();
+  document.getElementById('inpStore').value = clean;
+  showToast(`✅ 已新增商店「${clean}」`);
+}
+
+function showSuggestions() {
+  if (document.getElementById('editRecordId').value) return; // Don't auto-overwrite while editing
+  const q = document.getElementById('inpName').value.trim().toLowerCase();
+  const listDiv = document.getElementById('suggestList');
+  const matches = records
+    .filter(r => !q || r.name.toLowerCase().includes(q))
+    .slice()
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  // Deduplicate by name+size+store
+  const seen = new Set();
+  const unique = [];
+  for (const r of matches) {
+    const key = `${r.name}|${r.size}|${r.store}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(r);
     }
+    if (unique.length >= 8) break;
+  }
 
-    function applyProductSuggestion(recordId) {
-      const rec = state.records.find(r => r.id === recordId);
-      document.getElementById('productAutocomplete').classList.remove('open');
-      if (!rec) return;
+  if (!unique.length) {
+    listDiv.style.display = 'none';
+    return;
+  }
+  listDiv.innerHTML = unique.map(r => `
+    <div class="suggest-item" onclick="applySuggestion('${r.id}')">
+      <div style="font-weight:700;">${escapeHtml(r.name)} ${r.size ? `<span class="size-tag">${escapeHtml(r.size)}</span>` : ''}</div>
+      <div style="font-size:12px; color:var(--muted);">🏪 ${escapeHtml(r.store)} · 上次 £${effectivePrice(r).toFixed(2)} (${r.date})</div>
+    </div>
+  `).join('');
+  listDiv.style.display = 'block';
+}
 
-      document.getElementById('recProduct').value = rec.productName || '';
-      document.getElementById('recCapacity').value = rec.capacity || '';
+function applySuggestion(id) {
+  const r = records.find(x => x.id === id);
+  if (!r) return;
+  document.getElementById('inpName').value = r.name;
+  document.getElementById('inpSize').value = r.size || '';
+  if (!stores.includes(r.store)) {
+    stores.push(r.store);
+    refreshStoreDropdowns();
+  }
+  document.getElementById('inpStore').value = r.store;
+  document.getElementById('inpRegPrice').value = r.regPrice;
+  document.getElementById('inpSalePrice').value = r.salePrice !== null && r.salePrice !== undefined ? r.salePrice : '';
+  document.getElementById('inpDate').value = todayStr();
+  document.getElementById('inpNote').value = r.note || '';
+  if (r.photo) {
+    currentPhotoBase64 = r.photo;
+    document.getElementById('photoPreviewImg').src = r.photo;
+    document.getElementById('photoPreviewBox').style.display = 'flex';
+  }
+  document.getElementById('suggestList').style.display = 'none';
+  showToast('✨ 已自動帶入上次資料（日期設為今天）');
+}
 
-      // 確保該商店存在於商店清單中以便選取
-      if (rec.store && !state.stores.includes(rec.store)) {
-        state.stores.push(rec.store);
-        saveLocalState();
+function startEditRecord(id) {
+  const r = records.find(x => x.id === id);
+  if (!r) return;
+  document.getElementById('editRecordId').value = r.id;
+  document.getElementById('inpName').value = r.name;
+  document.getElementById('inpSize').value = r.size || '';
+  if (!stores.includes(r.store)) {
+    stores.push(r.store);
+  }
+  refreshStoreDropdowns();
+  document.getElementById('inpStore').value = r.store;
+  document.getElementById('inpRegPrice').value = r.regPrice;
+  document.getElementById('inpSalePrice').value = (r.salePrice !== null && r.salePrice !== undefined && r.salePrice !== '') ? r.salePrice : '';
+  document.getElementById('inpDate').value = r.date;
+  document.getElementById('inpNote').value = r.note || '';
+  document.getElementById('inpPhoto').value = '';
+
+  if (r.photo) {
+    currentPhotoBase64 = r.photo;
+    document.getElementById('photoPreviewImg').src = r.photo;
+    document.getElementById('photoPreviewBox').style.display = 'flex';
+  } else {
+    currentPhotoBase64 = null;
+    document.getElementById('photoPreviewBox').style.display = 'none';
+  }
+
+  document.getElementById('editModeBanner').style.display = 'flex';
+  document.getElementById('saveSubmitBtn').textContent = '💾 更新並儲存紀錄';
+  document.getElementById('saveSubmitBtn').className = 'btn btn-amber';
+  document.getElementById('navAddLabel').textContent = '編輯中';
+  switchTab('add');
+}
+
+function cancelEdit() {
+  document.getElementById('editRecordId').value = '';
+  document.getElementById('recordForm').reset();
+  document.getElementById('inpDate').value = todayStr();
+  removeFormPhoto();
+  document.getElementById('editModeBanner').style.display = 'none';
+  document.getElementById('saveSubmitBtn').textContent = '💾 儲存價格紀錄';
+  document.getElementById('saveSubmitBtn').className = 'btn btn-primary';
+  document.getElementById('navAddLabel').textContent = '記錄價格';
+}
+
+function handlePhotoUpload(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    const img = new Image();
+    img.onload = function() {
+      const maxSide = 500;
+      let w = img.width, h = img.height;
+      if (w > maxSide || h > maxSide) {
+        if (w > h) { h = Math.round(h * maxSide / w); w = maxSide; }
+        else { w = Math.round(w * maxSide / h); h = maxSide; }
       }
-      renderAddStoreDropdown(rec.store);
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      currentPhotoBase64 = canvas.toDataURL('image/jpeg', 0.65);
+      document.getElementById('photoPreviewImg').src = currentPhotoBase64;
+      document.getElementById('photoPreviewBox').style.display = 'flex';
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
 
-      document.getElementById('recRegPrice').value = rec.regularPrice != null ? rec.regularPrice : '';
-      document.getElementById('recSalePrice').value = rec.salePrice != null ? rec.salePrice : '';
-      document.getElementById('recNote').value = rec.note || '';
-      // 日期保持為今天
-      document.getElementById('recDate').value = getTodayISO();
+function removeFormPhoto() {
+  currentPhotoBase64 = null;
+  document.getElementById('inpPhoto').value = '';
+  document.getElementById('photoPreviewBox').style.display = 'none';
+}
 
-      if (rec.photo) {
-        state.compressedPhotoDataUrl = rec.photo;
-        document.getElementById('photoPreviewImg').src = rec.photo;
-        const approxKb = Math.round((rec.photo.length * 3) / 4 / 1024);
-        document.getElementById('photoSizeInfo').textContent = `沿用相片（約 ${approxKb} KB）`;
-        document.getElementById('photoPreviewBox').classList.add('visible');
-      } else {
-        clearSelectedPhoto();
-      }
+function saveRecord(e) {
+  e.preventDefault();
+  const editId = document.getElementById('editRecordId').value;
+  const name = document.getElementById('inpName').value.trim();
+  const size = document.getElementById('inpSize').value.trim();
+  const store = document.getElementById('inpStore').value;
+  const regPrice = parseFloat(document.getElementById('inpRegPrice').value);
+  const saleRaw = document.getElementById('inpSalePrice').value.trim();
+  const salePrice = saleRaw !== '' ? parseFloat(saleRaw) : null;
+  const date = document.getElementById('inpDate').value;
+  const note = document.getElementById('inpNote').value.trim();
 
-      showToast('✨ 已自動帶入上次貨品資料（日期設為今天）');
-    }
+  if (!name || !store || isNaN(regPrice) || !date) return;
 
-    // 點擊頁面其他位置時關閉自動完成清單
-    document.addEventListener('click', (e) => {
-      const ac = document.getElementById('productAutocomplete');
-      const inp = document.getElementById('recProduct');
-      if (ac && inp && !ac.contains(e.target) && e.target !== inp) {
-        ac.classList.remove('open');
-      }
-    });
-
-    // HTML5 Canvas 自動壓縮相片 (最長邊 500px，JPEG 0.65 品質)
-    function handlePhotoSelected(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const img = new Image();
-        img.onload = function() {
-          const MAX_SIDE = 500;
-          let width = img.width;
-          let height = img.height;
-
-          if (width > height && width > MAX_SIDE) {
-            height = Math.round((height * MAX_SIDE) / width);
-            width = MAX_SIDE;
-          } else if (height >= width && height > MAX_SIDE) {
-            width = Math.round((width * MAX_SIDE) / height);
-            height = MAX_SIDE;
-          }
-
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
-
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
-          state.compressedPhotoDataUrl = dataUrl;
-
-          const approxKb = Math.round((dataUrl.length * 3) / 4 / 1024);
-          document.getElementById('photoPreviewImg').src = dataUrl;
-          document.getElementById('photoSizeInfo').textContent = `壓縮後約 ${approxKb} KB (${width}×${height})`;
-          document.getElementById('photoPreviewBox').classList.add('visible');
-        };
-        img.src = e.target.result;
+  if (editId) {
+    const idx = records.findIndex(r => r.id === editId);
+    if (idx !== -1) {
+      records[idx] = {
+        ...records[idx],
+        name, size, store, regPrice, salePrice, date, note,
+        photo: currentPhotoBase64 || null,
+        isDemo: false
       };
-      reader.readAsDataURL(file);
     }
+    saveLocal(STORAGE_KEYS.RECORDS, records);
+    pushToGithub();
+    cancelEdit();
+    showToast('✅ 已更新紀錄！');
+    switchTab('search');
+  } else {
+    const newRec = {
+      id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      name, size, store, regPrice, salePrice, date, note,
+      photo: currentPhotoBase64 || null
+    };
+    records.push(newRec);
+    saveLocal(STORAGE_KEYS.RECORDS, records);
+    pushToGithub();
+    cancelEdit();
+    showToast('✅ 已儲存價格紀錄！');
+  }
+}
 
-    function clearSelectedPhoto() {
-      state.compressedPhotoDataUrl = '';
-      document.getElementById('recPhotoInput').value = '';
-      document.getElementById('photoPreviewImg').src = '';
-      document.getElementById('photoPreviewBox').classList.remove('visible');
-    }
+function deleteRecord(id) {
+  if (!confirm('確定要刪除這筆價格紀錄嗎？')) return;
+  records = records.filter(r => r.id !== id);
+  saveLocal(STORAGE_KEYS.RECORDS, records);
+  pushToGithub();
+  renderSearch();
+  renderHistory();
+  showToast('🗑️ 已刪除該筆紀錄');
+}
 
-    async function handleSaveRecord(event) {
-      event.preventDefault();
+// --- HISTORY TAB ---
+function renderHistory() {
+  const q = document.getElementById('histSearch').value.trim();
+  const qLower = q.toLowerCase();
+  const period = document.getElementById('histPeriod').value;
 
-      const productName = document.getElementById('recProduct').value.trim();
-      const capacity = document.getElementById('recCapacity').value.trim();
-      const store = document.getElementById('recStore').value.trim();
-      const regRaw = document.getElementById('recRegPrice').value;
-      const saleRaw = document.getElementById('recSalePrice').value;
-      const date = document.getElementById('recDate').value || getTodayISO();
-      const note = document.getElementById('recNote').value.trim();
+  const uniqueNames = [...new Set(records.map(r => r.name))];
+  const chipsDiv = document.getElementById('histProductChips');
+  const matchingNames = q ? uniqueNames.filter(n => n.toLowerCase().includes(qLower)) : uniqueNames;
+  chipsDiv.innerHTML = matchingNames.slice(0, 10).map(n =>
+    `<button type="button" class="chip ${n.toLowerCase() === qLower ? 'active' : ''}" onclick="document.getElementById('histSearch').value='${escapeHtml(n).replace(/'/g, "\\'")}'; renderHistory();">${escapeHtml(n)}</button>`
+  ).join('');
 
-      if (!productName || !capacity || !store || regRaw === '') {
-        showToast('請填寫所有必填欄位（*）');
-        return;
+  const matched = q
+    ? records.filter(r => r.name.toLowerCase().includes(qLower))
+    : records;
+
+  const sizeSel = document.getElementById('histSize');
+  const prevSize = sizeSel.value;
+  const sizes = [...new Set(matched.map(r => r.size).filter(Boolean))];
+  sizeSel.innerHTML = '<option value="">全部容量</option>' +
+    sizes.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+  if (sizes.includes(prevSize)) sizeSel.value = prevSize;
+  const selSize = sizeSel.value;
+
+  let cutoff = '';
+  if (period !== 'all') {
+    const d = new Date();
+    d.setDate(d.getDate() - parseInt(period, 10));
+    cutoff = d.toISOString().slice(0, 10);
+  }
+
+  const filtered = matched.filter(r => {
+    if (selSize && r.size !== selSize) return false;
+    if (cutoff && r.date < cutoff) return false;
+    return true;
+  });
+
+  const container = document.getElementById('historyResults');
+  if (!q) {
+    container.innerHTML = `<div class="empty-state">請在上方輸入或點選一款產品，查看各商店的價格變動時間軸。</div>`;
+    return;
+  }
+  if (!filtered.length) {
+    container.innerHTML = `<div class="empty-state">此時間範圍內暫無價格紀錄。</div>`;
+    return;
+  }
+
+  const byStore = {};
+  filtered.forEach(r => {
+    if (!byStore[r.store]) byStore[r.store] = [];
+    byStore[r.store].push(r);
+  });
+
+  container.innerHTML = Object.keys(byStore).map(storeName => {
+    // Sort oldest -> newest to collapse consecutive identical prices
+    const asc = byStore[storeName].slice().sort((a, b) => a.date.localeCompare(b.date));
+    const events = [];
+    let omittedCount = 0;
+
+    for (let i = 0; i < asc.length; i++) {
+      const cur = asc[i];
+      const curP = effectivePrice(cur);
+      if (i > 0) {
+        const prev = asc[i - 1];
+        const prevP = effectivePrice(prev);
+        if (Math.abs(curP - prevP) < 0.001 && cur.size === prev.size) {
+          omittedCount++;
+          continue;
+        }
       }
+      if (omittedCount > 0) {
+        events.push({ type: 'omitted', count: omittedCount });
+        omittedCount = 0;
+      }
+      const prevEvent = [...events].reverse().find(e => e.type === 'rec');
+      const delta = prevEvent ? (curP - effectivePrice(prevEvent.rec)) : 0;
+      events.push({ type: 'rec', rec: cur, delta });
+    }
+    if (omittedCount > 0) {
+      events.push({ type: 'omitted', count: omittedCount });
+    }
 
-      const regularPrice = parseFloat(regRaw);
-      const salePrice = saleRaw !== '' ? parseFloat(saleRaw) : null;
-      const effectivePrice = (salePrice !== null && !isNaN(salePrice)) ? salePrice : regularPrice;
+    const rowsHtml = events.map(ev => {
+      if (ev.type === 'omitted') {
+        return `<div class="omitted-pill">⋯ 已省略 ${ev.count} 次同價紀錄 ⋯</div>`;
+      }
+      const r = ev.rec;
+      let deltaHtml = '';
+      if (ev.delta > 0.001) deltaHtml = `<span class="delta-up">▲ +£${ev.delta.toFixed(2)}</span>`;
+      else if (ev.delta < -0.001) deltaHtml = `<span class="delta-down">▼ -£${Math.abs(ev.delta).toFixed(2)}</span>`;
 
-      const newRecord = {
-        id: generateId('rec'),
-        productName,
-        capacity,
-        store,
-        regularPrice,
+      return `
+        <div class="timeline-item">
+          <div>
+            <div style="font-size:13px; font-weight:700; color:#374151;">📅 ${escapeHtml(r.date)} ${r.size ? `<span class="size-tag">${escapeHtml(r.size)}</span>` : ''}</div>
+            <div class="price-line">${formatPriceHtml(r)} ${deltaHtml}</div>
+          </div>
+          <div class="record-right">
+            ${r.photo ? `<img src="${r.photo}" class="thumb" onclick="openPhotoLightbox('${r.id}')">` : ''}
+            <button type="button" class="icon-btn" title="編輯或補加相片" onclick="startEditRecord('${r.id}')">✏️</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="store-card">
+        <div class="store-header"><span>🏪 ${escapeHtml(storeName)}</span></div>
+        ${rowsHtml}
+      </div>
+    `;
+  }).join('');
+}
+
+// --- BATCH PASTE IMPORT (EXCEL TSV OR JSON) ---
+function parseImportPreview() {
+  const raw = document.getElementById('importRawText').value.trim();
+  const sumEl = document.getElementById('importSummary');
+  const wrapEl = document.getElementById('importPreviewWrap');
+  const bodyEl = document.getElementById('importPreviewBody');
+  const btn = document.getElementById('confirmImportBtn');
+
+  parsedImportQueue = [];
+  if (!raw) {
+    sumEl.textContent = '';
+    wrapEl.style.display = 'none';
+    btn.disabled = true;
+    return;
+  }
+
+  let items = [];
+  if (raw.startsWith('[') || raw.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(raw);
+      items = Array.isArray(parsed) ? parsed : (parsed.records || []);
+    } catch (e) {
+      sumEl.textContent = '⚠️ JSON 格式不完整，請確認已全選貼上。';
+      wrapEl.style.display = 'none';
+      btn.disabled = true;
+      return;
+    }
+  } else {
+    // Parse Excel TSV or CSV lines
+    const lines = raw.split(/\r?\n/).filter(l => l.trim());
+    for (const line of lines) {
+      const cols = line.includes('\t') ? line.split('\t') : line.split(',');
+      if (cols.length < 4) continue;
+      const c0 = cols[0].trim();
+      const c1 = cols[1].trim();
+      const c2 = cols[2].trim();
+      const c3 = cols[3].trim();
+      const c4 = (cols[4] || '').trim().replace(/[£$,]/g, '');
+      const c5 = (cols[5] || '').trim().replace(/[£$,]/g, '');
+      const c6 = (cols[6] || '').trim();
+
+      // Skip header row
+      if (c0 === '日期' || c2 === '產品' || isNaN(parseFloat(c4))) continue;
+
+      const regPrice = parseFloat(c4);
+      const salePrice = (c5 !== '' && !isNaN(parseFloat(c5))) ? parseFloat(c5) : null;
+      items.push({
+        date: normalizeDate(c0),
+        store: c1,
+        name: c2,
+        size: c3,
+        regPrice,
         salePrice,
-        effectivePrice,
-        date,
-        note,
-        photo: state.compressedPhotoDataUrl || '',
-        isDemo: false,
-        createdAt: Date.now(),
-        updatedAt: Date.now()
-      };
-
-      state.records.push(newRecord);
-      saveLocalState();
-
-      // 重置表單並切回查價搜尋頁
-      document.getElementById('addRecordForm').reset();
-      document.getElementById('recDate').value = getTodayISO();
-      clearSelectedPhoto();
-
-      refreshAllViews();
-      switchTab('search');
-      showToast('✅ 已儲存格價紀錄！');
-
-      // 背景自動同步至 GitHub
-      await pushToGithub(true);
+        note: c6
+      });
     }
+  }
 
-    /* ==========================================================================
-       10. 分頁 3：📈 歷史價格（按商店分組 + 連續同價自動摺疊 + 單筆刪除）
-       ========================================================================== */
-    function updateHistoryFilters() {
-      const prodSel = document.getElementById('histProductSelect');
-      const capSel = document.getElementById('histCapacitySelect');
-      const prevProd = prodSel.value;
-      const prevCap = capSel.value;
-
-      const products = Array.from(new Set(state.records.map(r => r.productName)));
-      prodSel.innerHTML = `<option value="ALL">全部貨品 (${products.length}款)</option>` +
-        products.map(p => `<option value="${escapeHtmlAttr(p)}">${escapeHtml(p)}</option>`).join('');
-      prodSel.value = products.includes(prevProd) ? prevProd : 'ALL';
-
-      const relevantRecords = prodSel.value === 'ALL'
-        ? state.records
-        : state.records.filter(r => r.productName === prodSel.value);
-
-      const caps = Array.from(new Set(relevantRecords.map(r => r.capacity).filter(Boolean)));
-      capSel.innerHTML = `<option value="ALL">全部容量</option>` +
-        caps.map(c => `<option value="${escapeHtmlAttr(c)}">${escapeHtml(c)}</option>`).join('');
-      capSel.value = caps.includes(prevCap) ? prevCap : 'ALL';
+  // Deduplicate against existing records (date + store + name + size + regPrice)
+  const existingSig = new Set(records.map(r => `${r.date}|${r.store}|${r.name}|${r.size}|${Number(r.regPrice).toFixed(2)}`));
+  let dupCount = 0;
+  for (const it of items) {
+    if (!it.name || !it.store || isNaN(Number(it.regPrice))) continue;
+    const sig = `${it.date}|${it.store}|${it.name}|${it.size || ''}|${Number(it.regPrice).toFixed(2)}`;
+    if (existingSig.has(sig)) {
+      dupCount++;
+      continue;
     }
-
-    function renderHistoryTab() {
-      const container = document.getElementById('historyResultsContainer');
-      const selectedProd = document.getElementById('histProductSelect').value;
-      const selectedPeriod = document.getElementById('histPeriodSelect').value;
-      const selectedCap = document.getElementById('histCapacitySelect').value;
-
-      let list = [...state.records];
-      if (selectedProd !== 'ALL') {
-        list = list.filter(r => r.productName === selectedProd);
-      }
-      if (selectedCap !== 'ALL') {
-        list = list.filter(r => r.capacity === selectedCap);
-      }
-      if (selectedPeriod !== 'ALL') {
-        const cutoff = new Date();
-        cutoff.setDate(cutoff.getDate() - (selectedPeriod === '6M' ? 183 : 365));
-        const cutoffStr = cutoff.toISOString().slice(0, 10);
-        list = list.filter(r => r.date >= cutoffStr);
-      }
-
-      if (list.length === 0) {
-        container.innerHTML = `
-          <div class="card empty-state">
-            <div class="empty-state-icon">📈</div>
-            <div style="font-weight: 700; color: var(--text);">此篩選條件下暫無歷史紀錄</div>
-          </div>
-        `;
-        return;
-      }
-
-      // 按商店分組
-      const byStore = new Map();
-      for (const r of list) {
-        const s = r.store || '未分類商店';
-        if (!byStore.has(s)) byStore.set(s, []);
-        byStore.get(s).push(r);
-      }
-
-      let collapseCounter = 0;
-
-      container.innerHTML = Array.from(byStore.entries()).map(([storeName, storeRecords]) => {
-        // 商店內再依「貨品 + 容量」子分組，各自按時間順序計算升跌與摺疊連續同價
-        const byItem = new Map();
-        for (const r of storeRecords) {
-          const key = `${r.productName}__${r.capacity}`;
-          if (!byItem.has(key)) byItem.set(key, []);
-          byItem.get(key).push(r);
-        }
-
-        const sectionsHtml = Array.from(byItem.values()).map(itemRecords => {
-          // 由新到舊排序
-          const sortedDesc = [...itemRecords].sort((a, b) => {
-            if (b.date !== a.date) return b.date.localeCompare(a.date);
-            return (b.createdAt || 0) - (a.createdAt || 0);
-          });
-
-          // 計算每筆相對於上一筆（較舊一筆）的價格變動
-          const enriched = sortedDesc.map((rec, idx) => {
-            const older = sortedDesc[idx + 1];
-            let deltaHtml = '';
-            if (older) {
-              const diff = Number((rec.effectivePrice - older.effectivePrice).toFixed(2));
-              if (diff < 0) {
-                deltaHtml = `<span class="delta-badge delta-down">▼ -£${Math.abs(diff).toFixed(2)}</span>`;
-              } else if (diff > 0) {
-                deltaHtml = `<span class="delta-badge delta-up">▲ +£${diff.toFixed(2)}</span>`;
-              } else {
-                deltaHtml = `<span class="delta-badge delta-same">持平</span>`;
-              }
-            }
-            return { rec, deltaHtml };
-          });
-
-          // 將連續相同 effectivePrice 的紀錄自動摺疊
-          const blocks = [];
-          let i = 0;
-          while (i < enriched.length) {
-            const head = enriched[i];
-            const sameStreak = [];
-            let j = i + 1;
-            while (j < enriched.length && Number(enriched[j].rec.effectivePrice) === Number(head.rec.effectivePrice)) {
-              sameStreak.push(enriched[j]);
-              j++;
-            }
-            blocks.push({ head, hiddenStreak: sameStreak });
-            i = j;
-          }
-
-          const showItemHeader = selectedProd === 'ALL' || selectedCap === 'ALL';
-          const itemTitleHtml = showItemHeader
-            ? `<div style="font-size: 13.5px; font-weight: 800; color: #334155; margin: 8px 0 4px 0;">📦 ${escapeHtml(sortedDesc[0].productName)} (${escapeHtml(sortedDesc[0].capacity)})</div>`
-            : '';
-
-          const rowsHtml = blocks.map(blk => {
-            const renderSingleHistRow = (entry) => {
-              const r = entry.rec;
-              const hasSale = r.salePrice !== null && r.salePrice !== undefined && Number(r.salePrice) < Number(r.regularPrice);
-              const priceDisp = hasSale
-                ? `<span style="text-decoration:line-through; color:#94a3b8; font-size:12px;">£${Number(r.regularPrice).toFixed(2)}</span> <strong style="color:#d97706;">£${Number(r.salePrice).toFixed(2)}</strong>`
-                : `<strong>£${Number(r.effectivePrice).toFixed(2)}</strong>`;
-              return `
-                <div class="hist-row">
-                  <div style="flex: 1; min-width: 0;">
-                    <div style="font-size: 13.5px; font-weight: 700;">
-                      ${escapeHtml(r.date)} ${entry.deltaHtml} ${r.isDemo ? '<span class="m-badge demo">示範</span>' : ''}
-                    </div>
-                    ${r.note ? `<div style="font-size: 12px; color: var(--text-muted);">${escapeHtml(r.note)}</div>` : ''}
-                  </div>
-                  <div style="display: flex; align-items: center; gap: 8px;">
-                    <div style="font-size: 15px; text-align: right;">${priceDisp}</div>
-                    <button type="button" class="del-icon-btn" style="width:28px;height:28px;" title="刪除此紀錄" onclick="confirmDeleteRecord('${r.id}')">🗑️</button>
-                  </div>
-                </div>
-              `;
-            };
-
-            let html = renderSingleHistRow(blk.head);
-            if (blk.hiddenStreak.length > 0) {
-              const cid = `histCollapse_${++collapseCounter}`;
-              const hiddenHtml = blk.hiddenStreak.map(renderSingleHistRow).join('');
-              html += `
-                <button type="button" class="collapsed-pill" onclick="toggleHistCollapse('${cid}', this, ${blk.hiddenStreak.length})">
-                  🔁 已省略 ${blk.hiddenStreak.length} 次同價紀錄（點擊展開）
-                </button>
-                <div id="${cid}" class="collapsed-group">
-                  ${hiddenHtml}
-                </div>
-              `;
-            }
-            return html;
-          }).join('');
-
-          return itemTitleHtml + rowsHtml;
-        }).join('');
-
-        return `
-          <div class="card">
-            <div class="history-group-title">
-              <span>🏪 ${escapeHtml(storeName)}</span>
-              <span style="font-size: 12px; color: var(--text-muted); font-weight: 600;">共 ${storeRecords.length} 筆</span>
-            </div>
-            ${sectionsHtml}
-          </div>
-        `;
-      }).join('');
-    }
-
-    function toggleHistCollapse(id, btn, count) {
-      const el = document.getElementById(id);
-      const isOpen = el.classList.toggle('open');
-      btn.textContent = isOpen
-        ? `▲ 收起 ${count} 次同價紀錄`
-        : `🔁 已省略 ${count} 次同價紀錄（點擊展開）`;
-    }
-
-    /* ==========================================================================
-       11. 商店管理彈窗與工具函式
-       ========================================================================== */
-    function openStoresModal() {
-      renderManageStoresList();
-      openModal('storesModal');
-    }
-
-    function renderManageStoresList() {
-      const listEl = document.getElementById('manageStoresList');
-      if (state.stores.length === 0) {
-        listEl.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px 0; font-size:13.5px;">尚未新增任何商店，請在上方輸入新增！</div>`;
-        return;
-      }
-      listEl.innerHTML = state.stores.map((s, idx) => `
-        <div class="hist-row">
-          <span style="font-weight: 700;">🏪 ${escapeHtml(s)}</span>
-          <button type="button" class="del-icon-btn" onclick="deleteStoreByIndex(${idx})">🗑️</button>
-        </div>
-      `).join('');
-    }
-
-    async function addStoreFromModal() {
-      const input = document.getElementById('manageStoreInput');
-      const name = input.value.trim();
-      if (!name) {
-        showToast('請輸入商店名稱');
-        return;
-      }
-      if (state.stores.includes(name)) {
-        showToast('此商店已存在');
-        return;
-      }
-      state.stores.push(name);
-      input.value = '';
-      saveLocalState();
-      renderManageStoresList();
-      refreshAllViews();
-      showToast(`✅ 已新增商店「${name}」`);
-      await pushToGithub(true);
-    }
-
-    async function deleteStoreByIndex(idx) {
-      const removed = state.stores[idx];
-      state.stores.splice(idx, 1);
-      saveLocalState();
-      renderManageStoresList();
-      refreshAllViews();
-      showToast(`🗑️ 已移除商店「${removed}」`);
-      await pushToGithub(true);
-    }
-
-    function downloadSelfHtml() {
-      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'index.html';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('📥 已開始下載 index.html');
-    }
-
-    /* ==========================================================================
-       12. 分頁切換、彈窗控制、燈箱與跳脫輔助
-       ========================================================================== */
-    function switchTab(tabName) {
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-
-      document.getElementById(`tab-${tabName}`).classList.add('active');
-      document.getElementById(`nav-${tabName}`).classList.add('active');
-
-      if (tabName === 'search') {
-        updateSearchDynamicFilters();
-        renderSearchResults();
-      } else if (tabName === 'add') {
-        renderAddStoreDropdown();
-      } else if (tabName === 'history') {
-        updateHistoryFilters();
-        renderHistoryTab();
-      }
-    }
-
-    function openMoreModal() {
-      openModal('moreModal');
-    }
-
-    function openModal(id) {
-      document.getElementById(id).classList.add('open');
-    }
-
-    function closeModal(id) {
-      document.getElementById(id).classList.remove('open');
-    }
-
-    function closeModalOnBackdrop(event, id) {
-      if (event.target.id === id) {
-        closeModal(id);
-      }
-    }
-
-    function openLightbox(recordId) {
-      const rec = state.records.find(r => r.id === recordId);
-      if (!rec || !rec.photo) return;
-      document.getElementById('lightboxImg').src = rec.photo;
-      document.getElementById('photoLightbox').classList.add('open');
-    }
-
-    function closeLightbox() {
-      document.getElementById('photoLightbox').classList.remove('open');
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function escapeHtmlAttr(str) {
-      return escapeHtml(str).replace(/\\/g, '\\\\');
-    }
-
-    function refreshAllViews() {
-      updateSearchDynamicFilters();
-      renderSearchResults();
-      renderAddStoreDropdown();
-      updateHistoryFilters();
-      renderHistoryTab();
-    }
-
-    /* ==========================================================================
-       13. 啟動入口：先極速載入本機資料，再靜默背景同步 GitHub
-       ========================================================================== */
-    window.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('recDate').value = getTodayISO();
-      loadLocalState();
-      refreshAllViews();
-
-      if (isGithubConfigured()) {
-        pullFromGithub(true);
-      } else {
-        updateSyncPill('disconnected');
-      }
+    existingSig.add(sig);
+    parsedImportQueue.push({
+      id: 'imp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+      name: String(it.name).trim(),
+      size: String(it.size || '').trim(),
+      store: String(it.store).trim(),
+      regPrice: Number(it.regPrice),
+      salePrice: (it.salePrice !== null && it.salePrice !== undefined && it.salePrice !== '' && !isNaN(Number(it.salePrice))) ? Number(it.salePrice) : null,
+      date: normalizeDate(it.date),
+      note: String(it.note || '').trim(),
+      photo: it.photo || null
     });
-  </script>
+  }
+
+  if (!parsedImportQueue.length) {
+    sumEl.textContent = dupCount > 0 ? `ℹ️ 全部 ${dupCount} 筆資料均已存在，無需重複匯入。` : '⚠️ 未識別到有效價格列，請確認包含「日期、商店、產品、容量、原價」。';
+    wrapEl.style.display = 'none';
+    btn.disabled = true;
+    return;
+  }
+
+  sumEl.textContent = `✅ 已識別 ${parsedImportQueue.length} 筆新紀錄` + (dupCount > 0 ? `（自動略過 ${dupCount} 筆重複）` : '');
+  bodyEl.innerHTML = parsedImportQueue.slice(0, 30).map(r => `
+    <tr>
+      <td>${escapeHtml(r.date)}</td>
+      <td>${escapeHtml(r.store)}</td>
+      <td>${escapeHtml(r.name)}</td>
+      <td>${escapeHtml(r.size)}</td>
+      <td>£${r.regPrice.toFixed(2)}${r.salePrice !== null ? ` (特£${r.salePrice.toFixed(2)})` : ''}</td>
+    </tr>
+  `).join('') + (parsedImportQueue.length > 30 ? `<tr><td colspan="5" style="text-align:center; color:var(--muted);">...還有 ${parsedImportQueue.length - 30} 筆</td></tr>` : '');
+
+  wrapEl.style.display = 'block';
+  btn.disabled = false;
+}
+
+function normalizeDate(str) {
+  if (!str) return todayStr();
+  const s = String(str).trim().replace(/\//g, '-');
+  if (/^\d{4}-\d{1,2}-\d{1,2}/.test(s)) {
+    const parts = s.slice(0, 10).split('-');
+    return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+  }
+  return todayStr();
+}
+
+function confirmBatchImport() {
+  if (!parsedImportQueue.length) return;
+  let newStoresAdded = 0;
+  for (const r of parsedImportQueue) {
+    records.push(r);
+    if (r.store && !stores.includes(r.store)) {
+      stores.push(r.store);
+      newStoresAdded++;
+    }
+  }
+  saveLocal(STORAGE_KEYS.RECORDS, records);
+  if (newStoresAdded > 0) saveLocal(STORAGE_KEYS.STORES, stores);
+  refreshStoreDropdowns();
+  renderSearch();
+  pushToGithub();
+  const count = parsedImportQueue.length;
+  closeModal('importModal');
+  showToast(`🎉 成功匯入 ${count} 筆價目並同步！`);
+}
+
+// --- STORE MANAGER & UTILITIES ---
+function renderStoreManager() {
+  const c = document.getElementById('storeListContainer');
+  c.innerHTML = stores.map((s, idx) => `
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:9px 4px; border-bottom:1px solid #f3f4f6;">
+      <span style="font-weight:600;">🏪 ${escapeHtml(s)}</span>
+      <button class="btn btn-outline btn-sm" style="color:var(--red);" onclick="deleteStore(${idx})">刪除</button>
+    </div>
+  `).join('');
+}
+
+function addStoreFromModal() {
+  const inp = document.getElementById('newStoreInput');
+  const val = inp.value.trim();
+  if (!val) return;
+  if (!stores.includes(val)) {
+    stores.push(val);
+    saveLocal(STORAGE_KEYS.STORES, stores);
+    refreshStoreDropdowns();
+    pushToGithub();
+  }
+  inp.value = '';
+  renderStoreManager();
+}
+
+function deleteStore(idx) {
+  stores.splice(idx, 1);
+  saveLocal(STORAGE_KEYS.STORES, stores);
+  refreshStoreDropdowns();
+  renderStoreManager();
+  pushToGithub();
+}
+
+function clearDemoData() {
+  document.getElementById('moreMenu').classList.remove('open');
+  const before = records.length;
+  records = records.filter(r => !r.isDemo && !String(r.id).startsWith('demo_'));
+  const removed = before - records.length;
+  saveLocal(STORAGE_KEYS.RECORDS, records);
+  renderSearch();
+  renderHistory();
+  if (removed > 0) pushToGithub();
+  showToast(removed > 0 ? `🧹 已清空 ${removed} 筆示範資料` : '目前沒有示範資料');
+}
+
+function downloadSelfHtml() {
+  document.getElementById('moreMenu').classList.remove('open');
+  const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'index.html';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// --- GITHUB PRIVATE REPO SYNC ---
+function updateSyncBadge(statusText, isConnected) {
+  const btn = document.getElementById('syncStatusBtn');
+  if (statusText) {
+    btn.textContent = statusText;
+    btn.classList.toggle('connected', Boolean(isConnected));
+    return;
+  }
+  if (ghConfig.owner && ghConfig.repo && ghConfig.token) {
+    btn.textContent = '☁️ 已同步';
+    btn.classList.add('connected');
+  } else {
+    btn.textContent = '📱 未連雲端';
+    btn.classList.remove('connected');
+  }
+}
+
+function applyMagicCode() {
+  const code = document.getElementById('ghMagicCode').value.trim();
+  if (!code.startsWith('GEJIA_GH:')) {
+    showToast('⚠️ 設定碼格式不正確');
+    return;
+  }
+  try {
+    const obj = JSON.parse(decodeURIComponent(escape(atob(code.slice(9)))));
+    document.getElementById('ghOwner').value = obj.owner || '';
+    document.getElementById('ghRepo').value = obj.repo || 'gejia-data';
+    document.getElementById('ghToken').value = obj.token || '';
+    if (obj.path) ghConfig.path = obj.path;
+    showToast('✅ 已套用設定碼，請按「測試連線」');
+  } catch (e) {
+    showToast('⚠️ 無法解析設定碼');
+  }
+}
+
+function copyMagicCode() {
+  const owner = document.getElementById('ghOwner').value.trim();
+  const repo = document.getElementById('ghRepo').value.trim() || 'gejia-data';
+  const token = document.getElementById('ghToken').value.trim();
+  if (!owner || !token) {
+    showToast('請先填寫 GitHub 用戶名和 Token');
+    return;
+  }
+  const payload = btoa(unescape(encodeURIComponent(JSON.stringify({ owner, repo, token, path: ghConfig.path || 'gejia-data.json' }))));
+  const code = 'GEJIA_GH:' + payload;
+  navigator.clipboard.writeText(code).then(() => {
+    showToast('📋 已複製夫妻一鍵設定碼！');
+  }).catch(() => {
+    prompt('請手動複製以下設定碼傳給家人：', code);
+  });
+}
+
+async function saveAndTestGithub() {
+  const owner = document.getElementById('ghOwner').value.trim();
+  const repo = document.getElementById('ghRepo').value.trim() || 'gejia-data';
+  const token = document.getElementById('ghToken').value.trim();
+  const msgEl = document.getElementById('ghStatusMsg');
+
+  if (!owner || !token) {
+    msgEl.style.color = 'var(--red)';
+    msgEl.textContent = '請填寫完整的用戶名與 Token';
+    return;
+  }
+  ghConfig = { owner, repo, token, path: ghConfig.path || 'gejia-data.json' };
+  saveLocal(STORAGE_KEYS.GH, ghConfig);
+  msgEl.style.color = 'var(--muted)';
+  msgEl.textContent = '⏳ 正在連線並同步資料...';
+
+  const ok = await pullFromGithub(false, true);
+  if (ok) {
+    msgEl.style.color = 'var(--primary)';
+    msgEl.textContent = '✅ 連線成功！資料已雙向同步。';
+    updateSyncBadge('☁️ 已同步', true);
+    setTimeout(() => closeModal('githubModal'), 900);
+  } else {
+    msgEl.style.color = 'var(--red)';
+    msgEl.textContent = '❌ 連線失敗，請檢查用戶名、私人庫名稱及 Token 的 Contents 讀寫權限。';
+    updateSyncBadge('⚠️ 同步失敗', false);
+  }
+}
+
+async function pullFromGithub(silent = false, pushAfter = false) {
+  if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) return false;
+  updateSyncBadge('⏳ 同步中...', true);
+  const pathsToTry = [ghConfig.path || 'gejia-data.json', 'data.json'];
+  let remoteData = null;
+  let foundPath = ghConfig.path || 'gejia-data.json';
+
+  for (const p of pathsToTry) {
+    try {
+      const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${p}?t=${Date.now()}`, {
+        headers: { 'Authorization': `Bearer ${ghConfig.token}`, 'Accept': 'application/vnd.github+json' }
+      });
+      if (res.ok) {
+        const json = await res.json();
+        const decoded = decodeURIComponent(escape(atob(json.content.replace(/\n/g, ''))));
+        remoteData = JSON.parse(decoded);
+        foundPath = p;
+        ghConfig.path = p;
+        saveLocal(STORAGE_KEYS.GH, ghConfig);
+        break;
+      } else if (res.status === 404) {
+        // Repo reachable, file not created yet
+        if (pushAfter) {
+          return await pushToGithub();
+        }
+      } else if (res.status === 401 || res.status === 403) {
+        updateSyncBadge('⚠️ 權限錯誤', false);
+        return false;
+      }
+    } catch (e) {
+      updateSyncBadge('📴 離線暫存', false);
+      return false;
+    }
+  }
+
+  if (remoteData) {
+    // Merge remote & local by id (local edits win if same id)
+    const map = new Map();
+    (remoteData.records || []).forEach(r => map.set(r.id, r));
+    records.forEach(r => map.set(r.id, r));
+    records = Array.from(map.values());
+    stores = [...new Set([...(remoteData.stores || []), ...stores])];
+    saveLocal(STORAGE_KEYS.RECORDS, records);
+    saveLocal(STORAGE_KEYS.STORES, stores);
+    refreshStoreDropdowns();
+    renderSearch();
+  }
+
+  if (pushAfter) {
+    return await pushToGithub();
+  }
+  updateSyncBadge('☁️ 已同步', true);
+  return true;
+}
+
+async function pushToGithub() {
+  if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) return false;
+  updateSyncBadge('⏳ 儲存雲端...', true);
+  const path = ghConfig.path || 'gejia-data.json';
+  const url = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${path}`;
+
+  try {
+    let sha = undefined;
+    const getRes = await fetch(`${url}?t=${Date.now()}`, {
+      headers: { 'Authorization': `Bearer ${ghConfig.token}`, 'Accept': 'application/vnd.github+json' }
+    });
+    if (getRes.ok) {
+      const existing = await getRes.json();
+      sha = existing.sha;
+    }
+
+    const payload = JSON.stringify({ updatedAt: new Date().toISOString(), stores, records });
+    const contentB64 = btoa(unescape(encodeURIComponent(payload)));
+    const body = { message: 'Update gejia data', content: contentB64 };
+    if (sha) body.sha = sha;
+
+    const putRes = await fetch(url, {
+      method: 'PUT',
+      headers: {
+        'Authorization': `Bearer ${ghConfig.token}`,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    });
+
+    if (putRes.ok) {
+      updateSyncBadge('☁️ 已同步', true);
+      return true;
+    } else {
+      updateSyncBadge('⚠️ 同步失敗', false);
+      return false;
+    }
+  } catch (e) {
+    updateSyncBadge('📴 離線暫存', false);
+    return false;
+  }
+}
+
+initApp();
+</script>
 </body>
 </html>
